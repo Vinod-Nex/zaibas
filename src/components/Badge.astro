@@ -1,0 +1,39 @@
+---
+interface Props {
+  variant?: 'discount' | 'primary' | 'urgent' | 'neutral' | 'city' | 'outline';
+  size?: 'xs' | 'sm' | 'md';
+  pill?: boolean;
+  class?: string;
+}
+
+const {
+  variant = 'neutral',
+  size = 'sm',
+  pill = true,
+  class: className = '',
+} = Astro.props;
+
+const baseStyles = 'inline-flex items-center font-bold tracking-tight select-none';
+
+const sizeStyles = {
+  xs: 'text-[10px] px-2 py-0.5 gap-1',
+  sm: 'text-xs px-2.5 py-1 gap-1.5',
+  md: 'text-sm px-3.5 py-1.5 gap-2',
+};
+
+const variantStyles = {
+  discount: 'bg-[#fff3ec] text-[#9a3412] border border-[#ffedd5]',
+  primary: 'bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0]',
+  urgent: 'bg-red-50 text-red-700 border border-red-200 animate-pulse',
+  neutral: 'bg-slate-100 text-slate-700 border border-slate-200',
+  city: 'bg-slate-900 text-white',
+  outline: 'bg-transparent text-slate-700 border border-slate-300',
+};
+
+const radiusStyle = pill ? 'rounded-full' : 'rounded-lg';
+const combinedClasses = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${radiusStyle} ${className}`.trim();
+---
+
+<span class={combinedClasses}>
+  <slot />
+</span>

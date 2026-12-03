@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  /* Fresh green primary */
+  --color-primary: #30a83c;
+  --color-primary-hover: #197e25;
+  --color-primary-surface: #defde4;
+  --color-primary-text: #0e5b17;
+
+  /* Warm orange accent for discounts */
+  --color-discount: #fb6001;
+  --color-discount-hover: #e05300;
+  --color-discount-surface: #fff3ec;
+  --color-discount-text: #9a3412;
+
+  /* Status accents */
+  --color-hot: #ce1736;
+  --color-cold: #034eb1;
+  --color-warning: #f59e0b;
+
+  /* Neutral grays (light mode default with crisp dark options) */
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-hairline: #e2e8f0;
+  --color-hairline-soft: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-body: #475569;
+  --color-muted: #94a3b8;
+
+  /* Rounded corners */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Geist", "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Geist Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular figures for prices, timers and metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

@@ -1,0 +1,63 @@
+---
+// HeroBanner.astro
+---
+<section class="relative overflow-hidden pt-12 pb-16 border-b border-zinc-800/80 bg-gradient-to-b from-zinc-900/50 via-zinc-950 to-zinc-950">
+  <!-- Subtle background glow -->
+  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-amber-500/10 blur-[120px] pointer-events-none rounded-full"></div>
+  <div class="absolute top-10 right-10 w-[400px] h-[300px] bg-emerald-500/10 blur-[130px] pointer-events-none rounded-full"></div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <!-- Top badge -->
+    <div class="flex items-center justify-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-700/60 shadow-inner">
+        <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span class="text-xs font-semibold text-zinc-300" data-i18n="heroBadge">⚡️ Tiesioginis maisto gelbėjimas Vilniuje, Kaune ir Klaipėdoje</span>
+      </div>
+    </div>
+
+    <!-- Title & Subtitle -->
+    <div class="text-center mt-6 max-w-3xl mx-auto">
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-200 to-zinc-400" data-i18n="heroTitle">Skanus maistas su kintama nuolaida iki 70%</span>
+      </h1>
+      <p class="mt-4 text-base sm:text-lg text-zinc-400 leading-relaxed max-w-2xl mx-auto font-normal" data-i18n="heroDesc">
+        Restoranai ir parduotuvės kasdien siūlo šviežią maistą mažėjančia kaina. Stebėkite realiu laiku, rezervuokite ir atsiimkite.
+      </p>
+    </div>
+
+    <!-- Stats grid (Vercel-style metrics) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+      <div class="p-4 sm:p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700/80 transition-colors">
+        <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider" data-i18n="statRescued">Išsaugota maisto</p>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-white font-mono" data-i18n="statRescuedVal">14,820 kg</p>
+        <span class="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-semibold mt-1">
+          ↑ +18% šią savaitę
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700/80 transition-colors">
+        <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider" data-i18n="statSaved">Sutaupyta lėšų</p>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono" data-i18n="statSavedVal">84,350 €</p>
+        <span class="inline-flex items-center gap-1 text-[11px] text-amber-400 font-semibold mt-1">
+          Vidut. -58% nuolaida
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700/80 transition-colors">
+        <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider" data-i18n="statContainers">Stebima konteinerių</p>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono" data-i18n="statContainersVal">142 IoT jutikliai</p>
+        <span class="inline-flex items-center gap-1 text-[11px] text-zinc-400 font-semibold mt-1">
+          ⚡️ 99.4% telemetrijos tikslumas
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-2xl bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700/80 transition-colors">
+        <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider" data-i18n="statCo2">Sumažinta CO2 emisijų</p>
+        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-white font-mono" data-i18n="statCo2Val">38.5 t</p>
+        <span class="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-semibold mt-1">
+          🌱 ESG atitikimas
+        </span>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,505 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
+import Card from '../../components/Card.astro';
+import Badge from '../../components/Badge.astro';
+import { WASTE_CONTAINERS } from '../../data/mock';
+import { getTranslations, normalizeLocale, type Locale } from '../../i18n/utils';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+const daysHeaders = lang === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št', 'Sk'];
+---
+
+<BaseLayout title={t.waste.pageTitle} description={t.meta.defaultDesc} locale={lang}>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] text-[11px] font-bold">
+            <span id="live-sim-dot" class="w-2 h-2 rounded-full bg-[#30a83c] animate-ping"></span>
+            <span id="live-sim-label">{t.waste.liveBadge}</span>
+          </span>
+          <Badge variant="neutral" size="xs">{t.waste.b2bBadge}</Badge>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight mt-2">{t.waste.heading}</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">{t.waste.subheading}</p>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+        <button type="button" id="toggle-live-sim-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition shadow-2xs">
+          {t.waste.pauseBtn}
+        </button>
+        <button type="button" id="simulate-fill-spike-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#fff3ec] border border-[#ffedd5] text-[#9a3412] hover:bg-[#ffe4d3] transition shadow-2xs">
+          {t.waste.spikeBtn}
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.waste.kpiSensors}</p>
+        <p id="waste-kpi-total" class="text-2xl sm:text-3xl font-black text-slate-950 mt-2 font-mono">10</p>
+        <span class="text-[11px] text-slate-500 font-medium mt-1 inline-block">{t.waste.kpiSensorsSub}</span>
+      </Card>
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.waste.kpiCritical}</p>
+        <p id="waste-kpi-critical" class="text-2xl sm:text-3xl font-black text-[#ce1736] mt-2 font-mono">0</p>
+        <span class="text-[11px] text-red-700 font-semibold mt-1 inline-block">{t.waste.kpiCriticalSub}</span>
+      </Card>
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.waste.kpiAvg}</p>
+        <p id="waste-kpi-avg" class="text-2xl sm:text-3xl font-black text-[#fb6001] mt-2 font-mono">0%</p>
+        <span class="text-[11px] text-slate-500 font-medium mt-1 inline-block">{t.waste.kpiAvgSub}</span>
+      </Card>
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.waste.kpiLowBat}</p>
+        <p id="waste-kpi-lowbat" class="text-2xl sm:text-3xl font-black text-slate-950 mt-2 font-mono">0</p>
+        <span class="text-[11px] text-amber-700 font-semibold mt-1 inline-block">{t.waste.kpiLowBatSub}</span>
+      </Card>
+    </div>
+
+    <!-- Map + Today's Route -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8 items-start">
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-950">{t.waste.mapTitle}</h2>
+            <p class="text-[11px] text-slate-500">{t.waste.mapSub}</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-bold">
+            <span class="flex items-center gap-1 text-[#0e5b17]"><span class="w-2.5 h-2.5 rounded-full bg-[#30a83c]"></span> &lt;50%</span>
+            <span class="flex items-center gap-1 text-[#9a3412]"><span class="w-2.5 h-2.5 rounded-full bg-[#fb6001]"></span> 50–80%</span>
+            <span class="flex items-center gap-1 text-[#ce1736]"><span class="w-2.5 h-2.5 rounded-full bg-[#ce1736]"></span> &gt;80%</span>
+          </div>
+        </div>
+        <div class="relative w-full h-[460px] bg-slate-100">
+          <div id="waste-iot-map" class="w-full h-full z-10"></div>
+        </div>
+      </div>
+
+      <Card class="lg:col-span-5 p-6 space-y-5 border-slate-200 shadow-sm" hoverable={false}>
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#30a83c]">{t.waste.routeEyebrow}</span>
+            <h2 class="text-lg font-black text-slate-950">{t.waste.routeTitle}</h2>
+          </div>
+          <span id="route-stops-saved-badge" class="text-xs font-black px-2.5 py-1 rounded-xl bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] shrink-0 font-mono">
+            0
+          </span>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <label for="route-threshold-slider" class="font-bold text-slate-700">{t.waste.thresholdLabel}</label>
+            <span id="route-threshold-val" class="font-mono font-black text-[#fb6001] text-base">75%</span>
+          </div>
+          <input type="range" id="route-threshold-slider" min="30" max="90" step="5" value="75" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#30a83c]" />
+          <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+            <span>30%</span><span>50%</span><span>75%</span><span>90%</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] text-slate-400 font-bold uppercase block">{t.waste.stopsCol}</span>
+            <span id="route-stops-needed" class="text-base font-black text-slate-900 font-mono">0 / 10</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#defde4]/50 border border-[#bbf7d0]">
+            <span class="text-[10px] text-[#0e5b17] font-bold uppercase block">{t.waste.savedCol}</span>
+            <span id="route-stops-saved-num" class="text-base font-black text-[#30a83c] font-mono">0</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] text-slate-400 font-bold uppercase block">{t.waste.distanceCol}</span>
+            <span id="route-total-km" class="text-base font-black text-slate-900 font-mono">0,0 km</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-600">{t.waste.routeOrderLabel}</p>
+          <div id="route-stops-list" class="max-h-52 overflow-y-auto space-y-2 pr-1 text-xs"></div>
+        </div>
+
+        <Button variant="primary" size="md" fullWidth={true} id="dispatch-route-btn">
+          {t.waste.dispatchBtn}
+        </Button>
+      </Card>
+    </div>
+
+    <!-- Container List & Weekly Planner -->
+    <div class="mt-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div>
+          <h2 class="text-xl font-black text-slate-950 tracking-tight">{t.waste.listHeading}</h2>
+          <p class="text-xs text-slate-500">{t.waste.listSub}</p>
+        </div>
+
+        <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto">
+          <button type="button" id="tab-containers-table" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+            {t.waste.tabLive}
+          </button>
+          <button type="button" id="tab-weekly-planner" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 transition">
+            {t.waste.tabWeekly}
+          </button>
+        </div>
+      </div>
+
+      <div id="panel-containers-table" class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-100 bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <th class="py-3.5 px-4">{t.waste.colIdType}</th>
+                <th class="py-3.5 px-4">{t.waste.colAddress}</th>
+                <th class="py-3.5 px-4 w-52">{t.waste.colFill}</th>
+                <th class="py-3.5 px-4">{t.waste.colUpdated}</th>
+                <th class="py-3.5 px-4">{t.waste.colBattery}</th>
+                <th class="py-3.5 px-4 text-right">{t.waste.colAction}</th>
+              </tr>
+            </thead>
+            <tbody id="waste-containers-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="panel-weekly-planner" class="hidden bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="p-5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">{t.waste.weeklyTitle}</h3>
+            <p class="text-[11px] text-slate-500">{t.waste.weeklySub}</p>
+          </div>
+          <Badge variant="primary" size="xs">{t.waste.weeklyAiBadge}</Badge>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-100 bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <th class="py-3.5 px-4">{t.waste.colContainer}</th>
+                <th class="py-3.5 px-4">{t.waste.colRate}</th>
+                <th class="py-3.5 px-4">{t.waste.colFreq}</th>
+                {daysHeaders.map((d) => <th class="py-3.5 px-4 text-center">{d}</th>)}
+              </tr>
+            </thead>
+            <tbody id="weekly-schedule-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- IoT Architecture Note -->
+    <section class="mt-12 bg-slate-900 text-slate-100 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+        <div>
+          <span class="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400">{t.waste.archEyebrow}</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-1">{t.waste.archTitle}</h2>
+        </div>
+        <span class="text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-800 text-emerald-400 border border-slate-700 self-start md:self-auto">
+          IP67 · LoRaWAN / NB-IoT
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6 text-xs leading-relaxed">
+        <div class="p-5 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center text-xl font-bold">📏</div>
+          <h3 class="text-sm font-bold text-white">{t.waste.arch1Title}</h3>
+          <p class="text-slate-300">{t.waste.arch1Desc}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center text-xl font-bold">📶</div>
+          <h3 class="text-sm font-bold text-white">{t.waste.arch2Title}</h3>
+          <p class="text-slate-300">{t.waste.arch2Desc}</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-slate-800/60 border border-slate-700/70 space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20 flex items-center justify-center text-xl font-bold">☁️</div>
+          <h3 class="text-sm font-bold text-white">{t.waste.arch3Title}</h3>
+          <p class="text-slate-300">{t.waste.arch3Desc}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script define:vars={{ WASTE_CONTAINERS, lang, tWaste: t.waste }}>
+    if (typeof window !== 'undefined') {
+      let containers = WASTE_CONTAINERS.map((c) => ({ ...c }));
+      let threshold = 75;
+      let simRunning = true;
+      const DEPOT = { lat: 54.6872, lng: 25.2797 };
+      let map = null;
+      let markersLayer = null;
+      let routePolyline = null;
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = ((lat2 - lat1) * Math.PI) / 180;
+        const dLon = ((lon2 - lon1) * Math.PI) / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function getFillColors(fill) {
+        if (fill < 50) return { hex: '#30a83c', badge: 'bg-[#defde4] text-[#0e5b17] border-[#bbf7d0]', bar: 'bg-[#30a83c]', label: lang === 'en' ? 'Normal' : 'Normalus' };
+        if (fill <= 80) return { hex: '#fb6001', badge: 'bg-[#fff3ec] text-[#9a3412] border-[#ffedd5]', bar: 'bg-[#fb6001]', label: lang === 'en' ? 'Medium' : 'Vidutinis' };
+        return { hex: '#ce1736', badge: 'bg-red-50 text-red-700 border-red-200', bar: 'bg-[#ce1736]', label: lang === 'en' ? 'Critical' : 'Kritinis' };
+      }
+
+      function formatSecondsAgo(sec) {
+        if (lang === 'en') return sec < 5 ? 'Just now' : sec < 60 ? `${sec}s ago` : `${Math.floor(sec / 60)}m ago`;
+        if (sec < 5) return 'Ką tik';
+        if (sec < 60) return `Prieš ${sec} sek.`;
+        return `Prieš ${Math.floor(sec / 60)} min.`;
+      }
+
+      function formatStops(n) {
+        if (lang === 'en') return n === 1 ? `${n} stop saved` : `${n} stops saved`;
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${n} stotelė sutaupyta`;
+        if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} stotelės sutaupytos`;
+        return `${n} stotelių sutaupyta`;
+      }
+
+      function computeNearestNeighborRoute() {
+        const unvisited = containers.filter((c) => c.fillLevel >= threshold);
+        const ordered = [];
+        let currentPos = { ...DEPOT };
+        let totalKm = 0;
+
+        while (unvisited.length > 0) {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < unvisited.length; i++) {
+            const d = haversineKm(currentPos.lat, currentPos.lng, unvisited[i].coords.lat, unvisited[i].coords.lng);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          const nextBin = unvisited.splice(bestIdx, 1)[0];
+          ordered.push({ ...nextBin, legKm: bestDist });
+          totalKm += bestDist;
+          currentPos = nextBin.coords;
+        }
+        return { ordered, totalKm, stopsSaved: containers.length - ordered.length };
+      }
+
+      function updateKPIs() {
+        document.getElementById('waste-kpi-total').textContent = containers.length.toString();
+        document.getElementById('waste-kpi-critical').textContent = containers.filter((c) => c.fillLevel > 80).length.toString();
+        document.getElementById('waste-kpi-avg').textContent = `${Math.round(containers.reduce((s, c) => s + c.fillLevel, 0) / containers.length)}%`;
+        document.getElementById('waste-kpi-lowbat').textContent = containers.filter((c) => c.batteryLevel < 30).length.toString();
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById('waste-containers-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = containers.map((c) => {
+          const colors = getFillColors(c.fillLevel);
+          const batColor = c.batteryLevel < 30 ? 'text-red-600 font-black' : c.batteryLevel < 60 ? 'text-amber-600' : 'text-emerald-700';
+          return `
+            <tr class="hover:bg-slate-50/70 transition-colors">
+              <td class="py-3.5 px-4 whitespace-nowrap"><span class="font-mono font-bold text-slate-900 block">${c.id}</span><span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${c.wasteType}</span></td>
+              <td class="py-3.5 px-4"><span class="font-bold text-slate-900 block">${c.address}</span><span class="text-[11px] text-slate-400">${c.district} · ${c.temperatureC.toFixed(1)}°C</span></td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center justify-between text-[11px] mb-1"><span class="font-bold px-1.5 py-0.5 rounded border ${colors.badge}">${colors.label}</span><span class="font-mono font-black text-slate-900">${c.fillLevel}%</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full transition-all duration-500 ${colors.bar}" style="width:${c.fillLevel}%"></div></div>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-slate-500 font-mono text-[11px]">${formatSecondsAgo(c.lastUpdateSecondsAgo)}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap"><span class="font-mono font-bold ${batColor}">🔋 ${c.batteryLevel}%</span></td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-right"><button type="button" class="empty-bin-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#defde4] hover:text-[#0e5b17] text-slate-700 text-[11px] font-bold transition" data-id="${c.id}">${tWaste.emptyBinBtn}</button></td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('.empty-bin-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = e.currentTarget.getAttribute('data-id');
+            const target = containers.find((item) => item.id === id);
+            if (target) {
+              target.fillLevel = 4;
+              target.lastUpdateSecondsAgo = 0;
+              refreshAllViews();
+            }
+          });
+        });
+      }
+
+      function renderRoutePanel() {
+        const { ordered, totalKm, stopsSaved } = computeNearestNeighborRoute();
+        document.getElementById('route-threshold-val').textContent = `${threshold}%`;
+        document.getElementById('route-stops-saved-badge').textContent = formatStops(stopsSaved);
+        document.getElementById('route-stops-needed').textContent = `${ordered.length} / ${containers.length}`;
+        document.getElementById('route-stops-saved-num').textContent = `${stopsSaved}`;
+        document.getElementById('route-total-km').textContent = `${new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(totalKm)} km`;
+
+        const listEl = document.getElementById('route-stops-list');
+        if (!listEl) return;
+
+        if (ordered.length === 0) {
+          const emptyMsg = lang === 'en' ? `No containers exceed ${threshold}%.` : `Joks konteineris neviršija ${threshold}% ribos.`;
+          listEl.innerHTML = `<div class="p-4 rounded-xl bg-[#defde4]/50 border border-[#bbf7d0] text-[#0e5b17] font-semibold text-center">${emptyMsg} 🎉</div>`;
+        } else {
+          listEl.innerHTML = ordered.map((stop, idx) => {
+            const colors = getFillColors(stop.fillLevel);
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <div class="min-w-0"><p class="font-bold text-slate-900 truncate">${stop.address}</p><p class="text-[10px] text-slate-500 font-mono">${stop.id} · +${stop.legKm.toFixed(2)} km</p></div>
+                </div>
+                <span class="font-mono font-black text-xs px-2 py-0.5 rounded-lg border shrink-0 ${colors.badge}">${stop.fillLevel}%</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (map && typeof L !== 'undefined') {
+          if (routePolyline) map.removeLayer(routePolyline);
+          if (ordered.length > 0) {
+            routePolyline = L.polyline([[DEPOT.lat, DEPOT.lng], ...ordered.map((s) => [s.coords.lat, s.coords.lng])], { color: '#30a83c', weight: 3.5, opacity: 0.85, dashArray: '8, 8' }).addTo(map);
+          }
+        }
+      }
+
+      function renderWeeklySchedule() {
+        const tbody = document.getElementById('weekly-schedule-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = containers.map((c) => {
+          let freqLabel = lang === 'en' ? '1x / wk' : '1x / sav.';
+          let freqBadge = 'bg-slate-100 text-slate-700';
+          let activeDays = [2];
+          if (c.fillRatePerDay >= 27) {
+            freqLabel = lang === 'en' ? '5–7x / wk (Daily)' : '5–7x / sav. (Kasdien)';
+            freqBadge = 'bg-red-50 text-red-700 border border-red-200';
+            activeDays = [0, 1, 2, 3, 4, 5];
+          } else if (c.fillRatePerDay >= 19) {
+            freqLabel = lang === 'en' ? '3x / wk' : '3x / sav.';
+            freqBadge = 'bg-[#fff3ec] text-[#9a3412] border border-[#ffedd5]';
+            activeDays = [0, 2, 4];
+          } else if (c.fillRatePerDay >= 13) {
+            freqLabel = lang === 'en' ? '2x / wk' : '2x / sav.';
+            freqBadge = 'bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0]';
+            activeDays = [1, 4];
+          }
+          const daysCells = [0, 1, 2, 3, 4, 5, 6].map((d) => `<td class="py-3.5 px-4 text-center">${activeDays.includes(d) ? '<span class="inline-block w-3 h-3 rounded-full bg-[#30a83c]"></span>' : '<span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-200"></span>'}</td>`).join('');
+          return `
+            <tr class="hover:bg-slate-50/60">
+              <td class="py-3.5 px-4"><span class="font-bold text-slate-900 block">${c.address}</span><span class="text-[10px] font-mono text-slate-400">${c.id} · ${c.wasteType}</span></td>
+              <td class="py-3.5 px-4 font-mono font-bold text-slate-700">+${c.fillRatePerDay}% / ${lang === 'en' ? 'day' : 'd.'}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap"><span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${freqBadge}">${freqLabel}</span></td>
+              ${daysCells}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderMapMarkers() {
+        if (!map || !markersLayer || typeof L === 'undefined') return;
+        markersLayer.clearLayers();
+        const depotIcon = L.divIcon({ className: 'depot-pin', html: `<div style="background:#0f172a;color:white;padding:3px 7px;border-radius:8px;font-size:10px;font-weight:800;border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.3);white-space:nowrap;">🏭 Depot</div>`, iconSize: [64, 24], iconAnchor: [32, 12] });
+        L.marker([DEPOT.lat, DEPOT.lng], { icon: depotIcon }).addTo(markersLayer);
+        containers.forEach((c) => {
+          const colors = getFillColors(c.fillLevel);
+          const pinIcon = L.divIcon({ className: 'waste-bin-pin', html: `<div style="background-color:${colors.hex};color:white;min-width:34px;height:28px;padding:0 6px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-family:monospace;border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.28);">${c.fillLevel}%</div>`, iconSize: [38, 28], iconAnchor: [19, 14] });
+          L.marker([c.coords.lat, c.coords.lng], { icon: pinIcon }).addTo(markersLayer).bindPopup(`<b>${c.id}</b><br/>${c.address}<br/>${c.fillLevel}% · 🔋 ${c.batteryLevel}%`);
+        });
+      }
+
+      function initWasteMap() {
+        if (typeof L === 'undefined') { setTimeout(initWasteMap, 100); return; }
+        const mapEl = document.getElementById('waste-iot-map');
+        if (!mapEl || map) return;
+        map = L.map('waste-iot-map', { zoomControl: true }).setView([54.691, 25.281], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+        refreshAllViews();
+      }
+
+      function refreshAllViews() {
+        updateKPIs();
+        renderTable();
+        renderRoutePanel();
+        renderMapMarkers();
+        renderWeeklySchedule();
+      }
+
+      setInterval(() => {
+        if (!simRunning) return;
+        containers.forEach((c) => { c.lastUpdateSecondsAgo += 3; });
+        for (let i = 0; i < 2; i++) {
+          const target = containers[Math.floor(Math.random() * containers.length)];
+          target.fillLevel = Math.min(100, target.fillLevel + Math.floor(Math.random() * 4) + 1);
+          target.lastUpdateSecondsAgo = 0;
+        }
+        refreshAllViews();
+      }, 3000);
+
+      document.getElementById('route-threshold-slider')?.addEventListener('input', (e) => {
+        threshold = parseInt(e.target.value, 10);
+        renderRoutePanel();
+      });
+
+      document.getElementById('toggle-live-sim-btn')?.addEventListener('click', (e) => {
+        simRunning = !simRunning;
+        const btn = e.currentTarget;
+        const dot = document.getElementById('live-sim-dot');
+        const label = document.getElementById('live-sim-label');
+        btn.textContent = simRunning ? tWaste.pauseBtn : tWaste.resumeBtn;
+        dot?.classList.toggle('animate-ping', simRunning);
+        if (label) label.textContent = simRunning ? tWaste.liveBadge : tWaste.pausedBadge;
+      });
+
+      document.getElementById('simulate-fill-spike-btn')?.addEventListener('click', () => {
+        containers.forEach((c) => { c.fillLevel = Math.min(100, c.fillLevel + 10); c.lastUpdateSecondsAgo = 0; });
+        refreshAllViews();
+      });
+
+      document.getElementById('dispatch-route-btn')?.addEventListener('click', () => {
+        const { ordered, stopsSaved } = computeNearestNeighborRoute();
+        window.zaibasToast?.({
+          title: tWaste.dispatchBtn,
+          message: `${ordered.length} · ${formatStops(stopsSaved)}`,
+          type: 'success',
+          duration: 4500,
+        });
+      });
+
+      const tabTable = document.getElementById('tab-containers-table');
+      const tabWeekly = document.getElementById('tab-weekly-planner');
+      const panelTable = document.getElementById('panel-containers-table');
+      const panelWeekly = document.getElementById('panel-weekly-planner');
+
+      tabTable?.addEventListener('click', () => {
+        tabTable.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        tabTable.classList.remove('text-slate-500');
+        tabWeekly?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        tabWeekly?.classList.add('text-slate-500');
+        panelTable?.classList.remove('hidden');
+        panelWeekly?.classList.add('hidden');
+      });
+
+      tabWeekly?.addEventListener('click', () => {
+        tabWeekly.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        tabWeekly.classList.remove('text-slate-500');
+        tabTable?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        tabTable?.classList.add('text-slate-500');
+        panelWeekly?.classList.remove('hidden');
+        panelTable?.classList.add('hidden');
+      });
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initWasteMap);
+      else initWasteMap();
+      refreshAllViews();
+    }
+  </script>
+</BaseLayout>

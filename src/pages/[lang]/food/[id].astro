@@ -1,0 +1,554 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Button from '../../../components/Button.astro';
+import Card from '../../../components/Card.astro';
+import Badge from '../../../components/Badge.astro';
+import { PRODUCTS, VENDORS, type Product } from '../../../data/mock';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  formatPortions,
+  localePath,
+  type Locale,
+} from '../../../i18n/utils';
+import { localizeProduct } from '../../../i18n/mockTranslations';
+
+export function getStaticPaths() {
+  const locales: Locale[] = ['lt', 'en'];
+  return locales.flatMap((lang) =>
+    PRODUCTS.map((product) => ({
+      params: { lang, id: product.id },
+      props: { product },
+    }))
+  );
+}
+
+interface Props {
+  product: Product;
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+const product = localizeProduct(Astro.props.product, lang);
+const vendor = VENDORS.find((v) => v.id === product.vendorId) || VENDORS[0];
+
+const defaultAllergensLt: Record<string, string[]> = {
+  bakery: ['Glitimas (kviečiai)', 'Pienas / laktozė', 'Kiaušiniai', 'Gali būti riešutų pėdsakų'],
+  meals: ['Glitimas', 'Pienas / laktozė', 'Gali būti sojų ar salierų'],
+  grocery: ['Nėra pridėtinių alergenų', '100% natūralus produktas'],
+  dairy: ['Pienas ir pieno produktai (įskaitant laktozę)'],
+};
+
+const defaultAllergensEn: Record<string, string[]> = {
+  bakery: ['Gluten (wheat)', 'Milk / lactose', 'Eggs', 'May contain traces of nuts'],
+  meals: ['Gluten', 'Milk / lactose', 'May contain soy or celery'],
+  grocery: ['No added allergens', '100% natural produce'],
+  dairy: ['Milk and dairy products (contains lactose)'],
+};
+
+const allergensList =
+  lang === 'en'
+    ? defaultAllergensEn[product.category] || [t.detail.noAllergens]
+    : product.allergens || defaultAllergensLt[product.category] || [t.detail.noAllergens];
+
+const relatedItems = PRODUCTS.filter(
+  (p) => p.vendorId === product.vendorId && p.id !== product.id
+).map((p) => localizeProduct(p, lang));
+
+const fallbackItems =
+  relatedItems.length > 0
+    ? relatedItems
+    : PRODUCTS.filter((p) => p.vendorCity === product.vendorCity && p.id !== product.id)
+        .slice(0, 3)
+        .map((p) => localizeProduct(p, lang));
+---
+
+<BaseLayout title={`${product.title} — Zaibas ⚡️`} description={product.description} locale={lang}>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    
+    <div class="flex items-center justify-between mb-6">
+      <a href={localePath(lang, '/food')} class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-900 transition bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+        <span>←</span>
+        <span>{t.detail.backToList}</span>
+      </a>
+
+      <div class="flex items-center gap-1.5">
+        <Badge variant="primary" size="xs">{product.categoryLabel}</Badge>
+        <Badge variant="city" size="xs">📍 {product.vendorCity}</Badge>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <div class="lg:col-span-7 space-y-6">
+        <div class="relative w-full h-[320px] sm:h-[420px] rounded-3xl overflow-hidden bg-slate-100 border border-slate-200 shadow-md group">
+          <img
+            src={product.photoUrl}
+            alt={product.title}
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+
+          <div class="absolute top-4 right-4 bg-[#fb6001] text-white text-sm font-black px-3.5 py-1.5 rounded-full shadow-lg font-mono tracking-tight">
+            ⚡️ -{product.discountPercent}%
+          </div>
+
+          <div class="absolute top-4 left-4 flex items-center gap-2">
+            <span id="detail-stock-badge" class="bg-white/95 backdrop-blur-xs text-slate-900 text-xs font-bold px-3 py-1 rounded-xl shadow-xs">
+              {t.detail.onlyLeft} {formatPortions(product.quantityLeft, lang)}
+            </span>
+          </div>
+
+          <div class="absolute bottom-4 left-4 right-4 bg-slate-950/80 backdrop-blur-md p-3 rounded-2xl border border-white/20 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base animate-pulse">⏱️</span>
+              <div>
+                <p class="text-[10px] uppercase font-bold text-slate-400">{t.detail.pickupWindowLabel}</p>
+                <p class="text-xs font-bold">{product.pickupWindow} ({product.expiryTime})</p>
+              </div>
+            </div>
+            
+            <div class="text-right">
+              <p class="text-[10px] uppercase font-bold text-amber-400">{t.detail.timeLeftLabel}</p>
+              <p id="live-expiry-timer" class="text-sm font-black font-mono text-white">--:--:--</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+          <h1 class="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-snug">
+            {product.title}
+          </h1>
+          <p class="text-sm text-slate-600 leading-relaxed">{product.description}</p>
+
+          <div class="pt-4 border-t border-slate-100">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+              <span>🌾</span>
+              <span>{t.detail.allergensHeading}</span>
+            </h4>
+            <div class="flex flex-wrap gap-1.5">
+              {allergensList.map((allergen) => (
+                <span class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200/60 font-medium">
+                  {allergen}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-[#defde4] text-[#0e5b17] flex items-center justify-center text-2xl font-bold shrink-0 shadow-xs">
+                {vendor.logo}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900">{vendor.name}</h3>
+                  <span class="text-[11px] font-bold text-amber-600 font-mono">★ {vendor.rating}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">📍 {vendor.address}, {vendor.city}</p>
+                <p class="text-[11px] text-slate-400">📞 {vendor.phone}</p>
+              </div>
+            </div>
+
+            <span class="text-xs font-bold text-[#30a83c] bg-[#defde4] px-2.5 py-1 rounded-lg">
+              {product.distanceKm} {t.common.kmFromYou}
+            </span>
+          </div>
+
+          <div class="relative w-full h-44 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+            <div id="vendor-mini-map" class="w-full h-full"></div>
+            <div class="absolute bottom-2 right-2 z-20 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-bold text-slate-600 border border-slate-200 shadow-2xs">
+              OpenStreetMap
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+        <div
+          id="reservation-hold-banner"
+          class="hidden p-4 rounded-2xl bg-amber-500 text-slate-950 font-bold border border-amber-400 shadow-md"
+        >
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xl animate-spin">⏱️</span>
+              <div>
+                <p class="text-xs uppercase tracking-wider font-extrabold">{t.detail.holdBannerTitle}</p>
+                <p class="text-[11px] opacity-90 font-medium">{t.detail.holdBannerSub}</p>
+              </div>
+            </div>
+            <span id="hold-countdown" class="text-xl font-black font-mono">15:00</span>
+          </div>
+        </div>
+
+        <Card class="p-6 sm:p-7 border-slate-200 shadow-md space-y-6" hoverable={false}>
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+              <span>{t.detail.originalValue}</span>
+              <span class="line-through font-mono text-sm">{formatEurPrice(product.originalPrice, true)}</span>
+            </div>
+
+            <div class="flex items-baseline justify-between">
+              <div>
+                <span class="text-3xl sm:text-4xl font-black text-slate-950 font-mono tracking-tight" id="unit-price-display">
+                  {formatEurPrice(product.discountedPrice, true)}
+                </span>
+                <span class="text-xs text-slate-500 font-medium ml-1">{t.detail.perUnit}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-bold text-[#9a3412] bg-[#fff3ec] border border-[#ffedd5] px-2.5 py-1 rounded-lg font-mono">
+                  {t.detail.youSave} {formatEurPrice(product.originalPrice - product.discountedPrice, true)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-slate-700">{t.detail.selectQuantity}</label>
+              <span class="text-[11px] text-slate-400 font-medium">
+                {t.detail.maxStock} <strong id="detail-max-stock">{formatPortions(product.quantityLeft, lang)}</strong>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 p-2 rounded-2xl">
+              <button
+                type="button"
+                id="qty-minus-btn"
+                class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-800 text-lg font-bold flex items-center justify-center hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                disabled
+              >
+                −
+              </button>
+
+              <div class="text-center">
+                <span id="selected-qty-display" class="text-xl font-black text-slate-900 font-mono">1</span>
+                <span id="selected-qty-unit" class="text-[11px] text-slate-500 block">{formatPortions(1, lang).replace(/^1\s*/, '')}</span>
+              </div>
+
+              <button
+                type="button"
+                id="qty-plus-btn"
+                class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-800 text-lg font-bold flex items-center justify-center hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-2.5">
+            <label class="text-xs font-bold text-slate-700 block">{t.detail.deliveryMethod}</label>
+
+            <label class="flex items-center justify-between p-3.5 rounded-2xl border border-[#30a83c] bg-[#defde4]/40 cursor-pointer transition" id="pickup-label">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="delivery_choice" value="pickup" checked class="w-4 h-4 text-[#30a83c]" id="delivery-pickup" />
+                <div>
+                  <p class="text-xs font-bold text-slate-900">{t.detail.pickupAtVendor}</p>
+                  <p class="text-[10px] text-slate-500">{vendor.name} · {product.pickupWindow}</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-[#0e5b17] font-mono">0,00 EUR</span>
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 cursor-pointer transition" id="delivery-label">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="delivery_choice" value="delivery" class="w-4 h-4 text-[#30a83c]" id="delivery-central" />
+                <div>
+                  <p class="text-xs font-bold text-slate-900">{t.detail.centralDelivery}</p>
+                  <p class="text-[10px] text-slate-500">{t.detail.centralDeliveryDesc}</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-slate-700 font-mono">+2,50 EUR</span>
+            </label>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-2">
+            <div class="flex justify-between text-xs text-slate-500">
+              <span>{t.detail.subtotal}</span>
+              <span id="subtotal-display" class="font-mono font-semibold">{formatEurPrice(product.discountedPrice, true)}</span>
+            </div>
+            <div class="flex justify-between text-xs text-slate-500">
+              <span>{t.detail.deliveryFee}</span>
+              <span id="delivery-fee-display" class="font-mono font-semibold">0,00 EUR</span>
+            </div>
+            <div class="flex justify-between text-xs text-[#0e5b17] font-bold">
+              <span>{t.detail.totalSavings}</span>
+              <span id="total-savings-display" class="font-mono font-black">{formatEurPrice(product.originalPrice - product.discountedPrice, true)}</span>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="text-sm font-bold text-slate-950">{t.detail.totalToPay}</span>
+              <span id="final-total-display" class="text-2xl sm:text-3xl font-black text-[#30a83c] font-mono">
+                {formatEurPrice(product.discountedPrice, true)}
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <Button variant="accent" size="lg" fullWidth={true} id="reserve-and-pay-btn">
+              <span>{t.detail.reserveAndPay}</span>
+            </Button>
+            <p class="text-[11px] text-slate-400 text-center mt-2.5">{t.detail.secureNote}</p>
+          </div>
+        </Card>
+      </div>
+    </div>
+
+    <!-- Related Items -->
+    <div class="mt-16 pt-12 border-t border-slate-200">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">{t.detail.relatedTitle}</h2>
+          <p class="text-xs text-slate-500 mt-0.5">{t.detail.relatedSub} {vendor.name}</p>
+        </div>
+        <a href={localePath(lang, '/food')} class="text-xs font-bold text-[#30a83c] hover:underline">{t.detail.viewAll}</a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {fallbackItems.map((item) => (
+          <a
+            href={localePath(lang, `/food/${item.id}`)}
+            class="block group rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col justify-between"
+          >
+            <div class="relative h-44 w-full overflow-hidden bg-slate-100">
+              <img src={item.photoUrl} alt={item.title} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              <div class="absolute top-3 right-3 bg-[#fb6001] text-white text-xs font-black px-2.5 py-1 rounded-full shadow-md font-mono">
+                -{item.discountPercent}%
+              </div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] font-bold text-[#30a83c] uppercase">{item.vendorName}</span>
+                <h4 class="text-sm font-bold text-slate-900 group-hover:text-[#30a83c] transition-colors line-clamp-1 mt-0.5">{item.title}</h4>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                  <span class="text-xs text-slate-400 line-through font-mono block">{formatEurPrice(item.originalPrice, true)}</span>
+                  <span class="text-base font-black text-slate-900 font-mono">{formatEurPrice(item.discountedPrice, true)}</span>
+                </div>
+                <span class="text-xs font-bold text-[#30a83c]">{t.home.reserveBtn} ➔</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script define:vars={{ product, vendor, lang, tDetail: t.detail }}>
+    if (typeof window !== 'undefined') {
+      const discountedPrice = product.discountedPrice;
+      const originalPrice = product.originalPrice;
+
+      let maxStock = product.quantityLeft;
+      try {
+        const invRaw = localStorage.getItem('zaibas_inventory_v1');
+        if (invRaw) {
+          const invList = JSON.parse(invRaw);
+          const match = invList.find((item) => item.id === product.id);
+          if (match) maxStock = match.quantityLeft;
+        }
+      } catch (e) {}
+
+      function formatPortionsClient(n) {
+        if (lang === 'en') return n === 1 ? `${n} portion` : `${n} portions`;
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${n} porcija`;
+        if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} porcijos`;
+        return `${n} porcijų`;
+      }
+
+      let currentQty = maxStock > 0 ? 1 : 0;
+      let deliveryType = 'pickup';
+      let deliveryFee = 0.0;
+
+      const stockBadge = document.getElementById('detail-stock-badge');
+      const maxStockEl = document.getElementById('detail-max-stock');
+      const reserveBtnEl = document.getElementById('reserve-and-pay-btn');
+
+      if (maxStockEl) maxStockEl.textContent = formatPortionsClient(maxStock);
+      if (stockBadge) {
+        stockBadge.textContent = maxStock === 0 ? tDetail.soldOutBadge : `${tDetail.onlyLeft} ${formatPortionsClient(maxStock)}`;
+        if (maxStock === 0) stockBadge.classList.add('bg-red-50', 'text-red-700');
+      }
+      if (maxStock === 0 && reserveBtnEl) {
+        reserveBtnEl.setAttribute('disabled', 'true');
+        reserveBtnEl.textContent = tDetail.soldOutBtn;
+      }
+
+      const qtyDisplay = document.getElementById('selected-qty-display');
+      const qtyUnitEl = document.getElementById('selected-qty-unit');
+      const qtyMinusBtn = document.getElementById('qty-minus-btn');
+      const qtyPlusBtn = document.getElementById('qty-plus-btn');
+      const subtotalDisplay = document.getElementById('subtotal-display');
+      const deliveryFeeDisplay = document.getElementById('delivery-fee-display');
+      const totalSavingsDisplay = document.getElementById('total-savings-display');
+      const finalTotalDisplay = document.getElementById('final-total-display');
+
+      const pickupRadio = document.getElementById('delivery-pickup');
+      const centralRadio = document.getElementById('delivery-central');
+      const pickupLabel = document.getElementById('pickup-label');
+      const deliveryLabel = document.getElementById('delivery-label');
+
+      function formatEur(amount) {
+        return new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount) + ' EUR';
+      }
+
+      function recalculateTotals() {
+        const subtotal = currentQty * discountedPrice;
+        const total = subtotal + deliveryFee;
+        const savings = currentQty * (originalPrice - discountedPrice);
+
+        if (qtyDisplay) qtyDisplay.textContent = currentQty.toString();
+        if (qtyUnitEl) qtyUnitEl.textContent = formatPortionsClient(currentQty).replace(/^\d+\s*/, '');
+        if (subtotalDisplay) subtotalDisplay.textContent = formatEur(subtotal);
+        if (deliveryFeeDisplay) deliveryFeeDisplay.textContent = formatEur(deliveryFee);
+        if (totalSavingsDisplay) totalSavingsDisplay.textContent = formatEur(savings);
+        if (finalTotalDisplay) finalTotalDisplay.textContent = formatEur(total);
+
+        if (qtyMinusBtn) qtyMinusBtn.disabled = currentQty <= 1;
+        if (qtyPlusBtn) qtyPlusBtn.disabled = currentQty >= maxStock;
+      }
+      recalculateTotals();
+
+      qtyMinusBtn?.addEventListener('click', () => {
+        if (currentQty > 1) {
+          currentQty--;
+          recalculateTotals();
+        }
+      });
+
+      qtyPlusBtn?.addEventListener('click', () => {
+        if (currentQty < maxStock) {
+          currentQty++;
+          recalculateTotals();
+        }
+      });
+
+      pickupRadio?.addEventListener('change', () => {
+        deliveryType = 'pickup';
+        deliveryFee = 0.0;
+        pickupLabel?.classList.add('border-[#30a83c]', 'bg-[#defde4]/40');
+        deliveryLabel?.classList.remove('border-[#30a83c]', 'bg-[#defde4]/40');
+        deliveryLabel?.classList.add('border-slate-200', 'bg-white');
+        recalculateTotals();
+      });
+
+      centralRadio?.addEventListener('change', () => {
+        deliveryType = 'delivery';
+        deliveryFee = 2.5;
+        deliveryLabel?.classList.add('border-[#30a83c]', 'bg-[#defde4]/40');
+        pickupLabel?.classList.remove('border-[#30a83c]', 'bg-[#defde4]/40');
+        pickupLabel?.classList.add('border-slate-200', 'bg-white');
+        recalculateTotals();
+      });
+
+      function startExpiryCountdown() {
+        const timerEl = document.getElementById('live-expiry-timer');
+        if (!timerEl) return;
+        let secondsLeft = (product.expiryMinutes || 60) * 60;
+        function tick() {
+          if (secondsLeft <= 0) {
+            timerEl.textContent = tDetail.expiredText;
+            return;
+          }
+          const hrs = Math.floor(secondsLeft / 3600);
+          const mins = Math.floor((secondsLeft % 3600) / 60);
+          const secs = secondsLeft % 60;
+          timerEl.textContent = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+          secondsLeft--;
+        }
+        tick();
+        setInterval(tick, 1000);
+      }
+      startExpiryCountdown();
+
+      function initMiniMap() {
+        if (typeof L === 'undefined') {
+          setTimeout(initMiniMap, 150);
+          return;
+        }
+        const mapEl = document.getElementById('vendor-mini-map');
+        if (!mapEl) return;
+        const coords = [vendor.coords.lat, vendor.coords.lng];
+        const miniMap = L.map('vendor-mini-map', { zoomControl: false, attributionControl: false, scrollWheelZoom: false, dragging: false }).setView(coords, 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(miniMap);
+        const vendorPin = L.divIcon({
+          className: 'vendor-pin',
+          html: `<div style="background-color:#30a83c;color:white;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid white;box-shadow:0 4px 10px rgba(0,0,0,0.3);">${vendor.logo}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+        L.marker(coords, { icon: vendorPin }).addTo(miniMap);
+      }
+      initMiniMap();
+
+      const reserveBtn = document.getElementById('reserve-and-pay-btn');
+      const holdBanner = document.getElementById('reservation-hold-banner');
+      const holdTimerEl = document.getElementById('hold-countdown');
+
+      reserveBtn?.addEventListener('click', () => {
+        if (currentQty <= 0) return;
+
+        try {
+          const sessRaw = localStorage.getItem('zaibas_user_session');
+          const sess = sessRaw ? JSON.parse(sessRaw) : null;
+          if (sess && sess.isLoggedIn && sess.role === 'vendor') {
+            window.zaibasToast({ title: tDetail.vendorRestrictionTitle, message: tDetail.vendorRestrictionMsg, type: 'warning', duration: 4000 });
+            return;
+          }
+        } catch (e) {}
+
+        const reservationPayload = {
+          productId: product.id,
+          title: product.title,
+          photoUrl: product.photoUrl,
+          vendorId: vendor.id,
+          vendorName: vendor.name,
+          vendorAddress: vendor.address,
+          vendorCity: vendor.city,
+          quantity: currentQty,
+          unitPrice: discountedPrice,
+          deliveryType,
+          deliveryFee,
+          totalPrice: currentQty * discountedPrice + deliveryFee,
+          savings: currentQty * (originalPrice - discountedPrice),
+          pickupWindow: product.pickupWindow,
+          reservedAt: Date.now(),
+          expiresAt: Date.now() + 15 * 60 * 1000,
+        };
+
+        localStorage.setItem('zaibas_active_reservation', JSON.stringify(reservationPayload));
+        holdBanner?.classList.remove('hidden');
+
+        let holdSeconds = 15 * 60;
+        function updateHold() {
+          const m = Math.floor(holdSeconds / 60);
+          const s = holdSeconds % 60;
+          if (holdTimerEl) holdTimerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+          if (holdSeconds > 0) holdSeconds--;
+        }
+        updateHold();
+        setInterval(updateHold, 1000);
+
+        window.zaibasToast({
+          title: tDetail.reserveToastTitle,
+          message: tDetail.reserveToastMsg,
+          type: 'success',
+          duration: 3000,
+        });
+
+        setTimeout(() => {
+          window.location.href = `/${lang}/checkout`;
+        }, 700);
+      });
+    }
+  </script>
+</BaseLayout>

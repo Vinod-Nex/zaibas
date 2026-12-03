@@ -1,0 +1,319 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
+import Card from '../../components/Card.astro';
+import Badge from '../../components/Badge.astro';
+import Input from '../../components/Input.astro';
+import { VENDORS, PRODUCTS } from '../../data/mock';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  localePath,
+  type Locale,
+} from '../../i18n/utils';
+import { localizeProduct, localizeVendor } from '../../i18n/mockTranslations';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+const localizedProducts = PRODUCTS.map((p) => localizeProduct(p, lang));
+const localizedVendors = VENDORS.map((v) => localizeVendor(v, lang));
+---
+
+<BaseLayout title={t.meta.defaultTitle} description={t.meta.defaultDesc} locale={lang}>
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-[#f8fafc] border-b border-slate-200/80 pt-10 pb-14 sm:pt-16 sm:pb-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-3xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] text-xs font-bold mb-6">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#30a83c] animate-pulse"></span>
+          <span>⚡️ {t.home.heroBadge}</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.15]">
+          {t.home.heroTitleLine1} <br class="hidden sm:inline" />
+          <span class="text-[#30a83c]">{t.home.heroTitleLine2}</span>
+        </h1>
+
+        <p class="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
+          {t.home.heroDesc}
+        </p>
+
+        <!-- Search Bar -->
+        <div class="mt-8 max-w-xl mx-auto flex flex-col sm:flex-row gap-2.5 items-center">
+          <div class="w-full">
+            <Input
+              type="search"
+              id="main-product-search"
+              placeholder={t.home.searchPlaceholder}
+              requiredLabel={t.common.required}
+              class="w-full"
+            />
+          </div>
+          <Button variant="primary" size="md" class="w-full sm:w-auto shrink-0" id="search-trigger-btn">
+            {t.home.searchBtn}
+          </Button>
+        </div>
+
+        <!-- City Quick Badges -->
+        <div class="mt-5 flex items-center justify-center gap-2 flex-wrap">
+          <span class="text-xs text-slate-500 font-medium">{t.home.cityLabel}</span>
+          <button class="city-tab-btn active px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs" data-city="all">
+            {t.home.allCities} (15)
+          </button>
+          <button class="city-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-slate-300" data-city="Vilnius">
+            Vilnius (8)
+          </button>
+          <button class="city-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-slate-300" data-city="Kaunas">
+            Kaunas (7)
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Products Section -->
+  <section id="products-section" class="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight flex items-center gap-2.5 flex-wrap">
+          <span>🛍️ {t.home.activeOffers}</span>
+          <Badge variant="discount" size="xs">{t.home.dynamicDiscount}</Badge>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          {t.home.activeOffersDesc}
+        </p>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+        <button class="cat-pill active px-3 py-1.5 rounded-xl text-xs font-bold bg-[#30a83c] text-white shadow-xs" data-cat="all">
+          {t.food.catAll}
+        </button>
+        <button class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50" data-cat="bakery">
+          {t.food.catBakery}
+        </button>
+        <button class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50" data-cat="meals">
+          {t.food.catMeals}
+        </button>
+        <button class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50" data-cat="grocery">
+          {t.food.catGrocery}
+        </button>
+        <button class="cat-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50" data-cat="dairy">
+          {t.food.catDairy}
+        </button>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8" id="products-grid">
+      {localizedProducts.map((product) => (
+        <Card
+          class="product-card flex flex-col justify-between overflow-hidden group"
+          padding="none"
+          id={`card-${product.id}`}
+          data-city={product.vendorCity}
+          data-cat={product.category}
+          data-text={`${product.title} ${product.vendorName} ${product.description}`.toLowerCase()}
+        >
+          <div class="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100">
+            <img
+              src={product.photoUrl}
+              alt={product.title}
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <div class="absolute top-3 right-3 bg-[#fb6001] text-white text-xs font-black px-2.5 py-1 rounded-full shadow-md font-mono tracking-tight">
+              -{product.discountPercent}%
+            </div>
+            <div class="absolute top-3 left-3">
+              <Badge variant="city" size="xs">📍 {product.vendorCity}</Badge>
+            </div>
+            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+              <span class="text-xs font-bold drop-shadow-sm">{product.vendorName}</span>
+              <span class="text-[11px] opacity-90 drop-shadow-sm font-medium">{product.vendorAddress}</span>
+            </div>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">
+                  {product.categoryLabel}
+                </span>
+                <span class="text-xs font-semibold text-red-600 flex items-center gap-1">
+                  ⏱️ {product.expiryTime}
+                </span>
+              </div>
+
+              <h3 class="text-base font-bold text-slate-900 group-hover:text-[#30a83c] transition-colors line-clamp-2 leading-snug">
+                {product.title}
+              </h3>
+
+              <p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
+                {product.description}
+              </p>
+
+              <div class="flex items-center gap-1.5 mt-3 flex-wrap">
+                {product.tags.map((tag) => (
+                  <Badge variant="neutral" size="xs">{tag}</Badge>
+                ))}
+              </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
+                <span>{t.common.pickup}: <strong class="text-slate-800">{product.pickupWindow}</strong></span>
+                <span class="font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  {t.home.leftLabel}: {product.quantityLeft}
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs text-slate-400 line-through font-mono block -mb-0.5">
+                    {formatEurPrice(product.originalPrice, true)}
+                  </span>
+                  <span class="text-xl font-black text-slate-900 font-mono">
+                    {formatEurPrice(product.discountedPrice, true)}
+                  </span>
+                </div>
+
+                <Button variant="primary" size="sm" href={localePath(lang, `/food/${product.id}`)}>
+                  ⚡️ {t.home.reserveBtn}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  </section>
+
+  <!-- Vendors Section -->
+  <section id="vendors-section" class="py-12 sm:py-16 bg-white border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">
+          🤝 {t.home.partnersTitle}
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-2">
+          {t.home.partnersDesc}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {localizedVendors.map((vendor) => (
+          <Card class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0 shadow-xs">
+              {vendor.logo}
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-[#30a83c] uppercase">{vendor.typeLabel}</span>
+                <span class="text-xs font-bold text-amber-600 flex items-center gap-1 font-mono">
+                  ★ {vendor.rating} <span class="text-slate-400 font-normal">({vendor.reviewCount})</span>
+                </span>
+              </div>
+              <h4 class="text-base font-bold text-slate-900 mt-0.5">{vendor.name}</h4>
+              <p class="text-xs text-slate-500 mt-1">📍 {vendor.address}, {vendor.city}</p>
+              <p class="text-xs text-slate-400 mt-0.5">📞 {vendor.phone}</p>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- How it Works Section -->
+  <section id="how-it-works" class="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">{t.home.howTitle}</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">{t.home.howSubtitle}</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <Card class="text-center p-6">
+        <div class="w-12 h-12 rounded-2xl bg-[#defde4] text-[#0e5b17] flex items-center justify-center text-xl font-bold mx-auto mb-4">1</div>
+        <h3 class="text-base font-bold text-slate-900">{t.home.step1Title}</h3>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">{t.home.step1Desc}</p>
+      </Card>
+      <Card class="text-center p-6">
+        <div class="w-12 h-12 rounded-2xl bg-[#fff3ec] text-[#9a3412] flex items-center justify-center text-xl font-bold mx-auto mb-4">2</div>
+        <h3 class="text-base font-bold text-slate-900">{t.home.step2Title}</h3>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">{t.home.step2Desc}</p>
+      </Card>
+      <Card class="text-center p-6">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center text-xl font-bold mx-auto mb-4">3</div>
+        <h3 class="text-base font-bold text-slate-900">{t.home.step3Title}</h3>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">{t.home.step3Desc}</p>
+      </Card>
+    </div>
+  </section>
+
+  <script>
+    let selectedCity = 'all';
+    let selectedCat = 'all';
+    let searchKeyword = '';
+
+    const cards = document.querySelectorAll<HTMLElement>('.product-card');
+
+    const filterCards = () => {
+      cards.forEach((card) => {
+        const city = card.getAttribute('data-city') || '';
+        const cat = card.getAttribute('data-cat') || '';
+        const text = card.getAttribute('data-text') || '';
+
+        const matchesCity = selectedCity === 'all' || city === selectedCity;
+        const matchesCat = selectedCat === 'all' || cat === selectedCat;
+        const matchesSearch = !searchKeyword || text.includes(searchKeyword);
+
+        card.style.display = matchesCity && matchesCat && matchesSearch ? 'flex' : 'none';
+      });
+    };
+
+    document.querySelectorAll('.city-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.city-tab-btn').forEach((b) => {
+          b.classList.remove('bg-slate-900', 'text-white');
+          b.classList.add('bg-white', 'text-slate-700');
+        });
+        const target = e.currentTarget as HTMLElement;
+        target.classList.add('bg-slate-900', 'text-white');
+        target.classList.remove('bg-white', 'text-slate-700');
+        selectedCity = target.getAttribute('data-city') || 'all';
+        filterCards();
+      });
+    });
+
+    document.querySelectorAll('.cat-pill').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.cat-pill').forEach((b) => {
+          b.classList.remove('bg-[#30a83c]', 'text-white');
+          b.classList.add('bg-white', 'text-slate-700');
+        });
+        const target = e.currentTarget as HTMLElement;
+        target.classList.add('bg-[#30a83c]', 'text-white');
+        target.classList.remove('bg-white', 'text-slate-700');
+        selectedCat = target.getAttribute('data-cat') || 'all';
+        filterCards();
+      });
+    });
+
+    const searchInput = document.getElementById('main-product-search') as HTMLInputElement | null;
+    searchInput?.addEventListener('input', (e) => {
+      searchKeyword = (e.target as HTMLInputElement).value.toLowerCase().trim();
+      filterCards();
+    });
+
+    document.getElementById('search-trigger-btn')?.addEventListener('click', () => {
+      filterCards();
+      document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
+</BaseLayout>

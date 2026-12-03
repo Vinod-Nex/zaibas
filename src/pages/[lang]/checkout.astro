@@ -1,0 +1,483 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
+import Card from '../../components/Card.astro';
+import Badge from '../../components/Badge.astro';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  localePath,
+  type Locale,
+} from '../../i18n/utils';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+---
+
+<BaseLayout title={t.checkout.pageTitle} description={t.meta.defaultDesc} locale={lang}>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-200">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#30a83c]">
+            {t.checkout.secureBadge}
+          </span>
+          <span class="text-[10px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full border border-slate-200">
+            PSD2 / 3D Secure
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-950 mt-1">
+          {t.checkout.heading}
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href={localePath(lang, '/food')} class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs transition">
+          {t.checkout.backToCart}
+        </a>
+      </div>
+    </div>
+
+    <!-- Active 15-Minute Reservation Banner -->
+    <div class="mb-8 p-4 rounded-2xl bg-amber-500 text-slate-950 font-bold border border-amber-400 flex items-center justify-between shadow-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">⏱️</span>
+        <div>
+          <p class="text-xs uppercase font-extrabold tracking-tight">{t.checkout.holdTitle}</p>
+          <p class="text-[11px] opacity-90 font-medium">{t.checkout.holdSub}</p>
+        </div>
+      </div>
+      <span id="checkout-timer-display" class="text-xl font-black font-mono">14:55</span>
+    </div>
+
+    <!-- Payment Failure Alert Banner -->
+    <div id="payment-failed-alert" class="hidden mb-8 p-5 rounded-2xl bg-red-50 border-2 border-red-300 text-red-950 space-y-2">
+      <div class="flex items-center gap-2.5 font-bold text-red-900 text-sm">
+        <span class="text-xl">❌</span>
+        <span>{t.checkout.failAlertTitle}</span>
+      </div>
+      <p class="text-xs text-red-700 leading-relaxed">{t.checkout.failAlertMsg}</p>
+      <div class="pt-2">
+        <button type="button" id="retry-payment-btn" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition shadow-xs">
+          {t.checkout.retryBtn}
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Two-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <div class="lg:col-span-7 space-y-6">
+        <div>
+          <h2 class="text-base font-bold text-slate-950 mb-1 flex items-center gap-2">
+            <span>💳</span>
+            <span>{t.checkout.chooseMethod}</span>
+          </h2>
+          <p class="text-xs text-slate-500">{t.checkout.chooseMethodSub}</p>
+        </div>
+
+        <div class="space-y-3" id="payment-methods-accordion">
+          <!-- 1. Bank Link -->
+          <div class="pay-method-card rounded-2xl border-2 border-[#30a83c] bg-[#defde4]/20 p-4 sm:p-5 transition-all cursor-pointer" data-method="banklink">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="pay_method" value="banklink" checked class="w-4 h-4 text-[#30a83c]" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">{t.checkout.banklinkTitle}</span>
+                  <span class="text-[11px] text-slate-500">{t.checkout.banklinkSub}</span>
+                </div>
+              </label>
+              <Badge variant="primary" size="xs">{t.checkout.popularBadge}</Badge>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200/80 grid grid-cols-2 sm:grid-cols-3 gap-2" id="bank-selector-grid">
+              <button type="button" class="bank-pill-btn active p-2.5 rounded-xl border-2 border-[#fb6001] bg-white hover:bg-slate-50 text-left transition flex items-center gap-2" data-bank="Swedbank">
+                <div class="w-6 h-6 rounded-md bg-[#fb6001] text-white flex items-center justify-center font-black text-[10px]">SW</div>
+                <div><span class="text-xs font-bold text-slate-900 block">Swedbank</span><span class="text-[9px] text-slate-400">Banklink</span></div>
+              </button>
+              <button type="button" class="bank-pill-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center gap-2" data-bank="SEB">
+                <div class="w-6 h-6 rounded-md bg-[#4ade80] text-slate-950 flex items-center justify-center font-black text-[10px]">SEB</div>
+                <div><span class="text-xs font-bold text-slate-900 block">SEB</span><span class="text-[9px] text-slate-400">Banklink</span></div>
+              </button>
+              <button type="button" class="bank-pill-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center gap-2" data-bank="Luminor">
+                <div class="w-6 h-6 rounded-md bg-[#1e293b] text-white flex items-center justify-center font-black text-[10px]">LU</div>
+                <div><span class="text-xs font-bold text-slate-900 block">Luminor</span><span class="text-[9px] text-slate-400">Banklink</span></div>
+              </button>
+              <button type="button" class="bank-pill-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center gap-2" data-bank="Revolut">
+                <div class="w-6 h-6 rounded-md bg-black text-white flex items-center justify-center font-black text-[10px]">R</div>
+                <div><span class="text-xs font-bold text-slate-900 block">Revolut</span><span class="text-[9px] text-slate-400">Instant</span></div>
+              </button>
+              <button type="button" class="bank-pill-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left transition flex items-center gap-2" data-bank="Citadele">
+                <div class="w-6 h-6 rounded-md bg-[#ef4444] text-white flex items-center justify-center font-black text-[10px]">C!</div>
+                <div><span class="text-xs font-bold text-slate-900 block">Citadele</span><span class="text-[9px] text-slate-400">Banklink</span></div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Apple Pay / Google Pay -->
+          <div class="pay-method-card rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-all cursor-pointer" data-method="express_pay">
+            <label class="flex items-center justify-between cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="pay_method" value="express_pay" class="w-4 h-4 text-[#30a83c]" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">{t.checkout.expressTitle}</span>
+                  <span class="text-[11px] text-slate-500">{t.checkout.expressSub}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs font-bold bg-slate-100 px-2.5 py-1 rounded-lg">
+                <span> Pay</span><span>•</span><span>G Pay</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- 3. Card Payment -->
+          <div class="pay-method-card rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-all cursor-pointer" data-method="card">
+            <label class="flex items-center justify-between cursor-pointer mb-3">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="pay_method" value="card" class="w-4 h-4 text-[#30a83c]" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">{t.checkout.cardTitle}</span>
+                  <span class="text-[11px] text-slate-500">{t.checkout.cardSub}</span>
+                </div>
+              </div>
+              <div class="font-mono text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">VISA / MC</div>
+            </label>
+
+            <div id="card-form-subpanel" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600 block mb-1">{t.checkout.cardNumber}</label>
+                <input type="text" id="checkout-card-number" placeholder="4111 2222 3333 4444" maxlength="19" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 block mb-1">{t.checkout.cardExpiry}</label>
+                  <input type="text" id="checkout-card-expiry" placeholder="MM/YY" maxlength="5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-bold text-slate-600 block mb-1">{t.checkout.cardCvc}</label>
+                  <input type="password" id="checkout-card-cvc" placeholder="•••" maxlength="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Paysera -->
+          <div class="pay-method-card rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-all cursor-pointer" data-method="paysera">
+            <label class="flex items-center justify-between cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="pay_method" value="paysera" class="w-4 h-4 text-[#30a83c]" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">{t.checkout.payseraTitle}</span>
+                  <span class="text-[11px] text-slate-500">{t.checkout.payseraSub}</span>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded">Paysera</span>
+            </label>
+          </div>
+
+          <!-- 5. SEPA -->
+          <div class="pay-method-card rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 transition-all cursor-pointer" data-method="sepa">
+            <label class="flex items-center justify-between cursor-pointer">
+              <div class="flex items-center gap-3">
+                <input type="radio" name="pay_method" value="sepa" class="w-4 h-4 text-[#30a83c]" />
+                <div>
+                  <span class="text-sm font-bold text-slate-900 block">{t.checkout.sepaTitle}</span>
+                  <span class="text-[11px] text-slate-500">{t.checkout.sepaSub}</span>
+                </div>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">IBAN</span>
+            </label>
+
+            <div id="sepa-subpanel" class="hidden mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+              <p><strong>{t.checkout.sepaRecipient}</strong> UAB Zaibas Technologies</p>
+              <p><strong>IBAN:</strong> <span class="font-mono font-bold text-slate-900">LT82 7300 0101 2345 6789</span> (Swedbank)</p>
+              <p class="text-[11px] text-slate-400 mt-1">{t.checkout.sepaNote}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Reassurance -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3 text-slate-600">
+          <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-base shrink-0 shadow-2xs">🔒</div>
+          <div>
+            <p class="text-xs font-bold text-slate-900">{t.checkout.securityTitle}</p>
+            <p class="text-[11px] text-slate-500 leading-relaxed mt-0.5">{t.checkout.securityDesc}</p>
+          </div>
+        </div>
+
+        <div class="pt-2 text-[11px] text-slate-400 flex items-center justify-between flex-wrap gap-2">
+          <span>🛠️ <strong>{t.checkout.demoSimNote}</strong></span>
+          <button type="button" id="toggle-fail-state-btn" class="underline text-slate-500 hover:text-slate-800">
+            {t.checkout.testFailBtn}
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Order Summary -->
+      <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+        <Card class="p-6 sm:p-7 border-slate-200 shadow-md space-y-5" hoverable={false}>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-bold text-slate-950">{t.checkout.summaryTitle}</h3>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200">
+              <img id="summary-item-img" src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=200&q=80" alt="Product" class="w-full h-full object-cover" />
+            </div>
+            <div class="flex-1">
+              <h4 id="summary-item-title" class="text-xs font-bold text-slate-900 line-clamp-2">...</h4>
+              <p id="summary-vendor-name" class="text-[11px] text-slate-500 mt-0.5">...</p>
+              <div class="flex items-center justify-between mt-1 text-[11px]">
+                <span id="summary-qty-count" class="text-slate-600 font-semibold"></span>
+                <span id="summary-item-unit-price" class="font-mono font-bold text-slate-900"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div class="flex justify-between font-bold text-slate-800">
+              <span id="summary-delivery-label">{t.detail.pickupAtVendor}</span>
+              <span id="summary-delivery-badge" class="text-[#0e5b17]">{t.common.free}</span>
+            </div>
+            <p id="summary-delivery-desc" class="text-[11px] text-slate-500"></p>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-500">
+              <span>{t.detail.subtotal}</span>
+              <span id="checkout-subtotal-val" class="font-mono font-semibold">{formatEurPrice(4.14, true)}</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>{t.detail.deliveryFee}</span>
+              <span id="checkout-fee-val" class="font-mono font-semibold">{formatEurPrice(0, true)}</span>
+            </div>
+            <div class="flex justify-between text-[#0e5b17] font-bold">
+              <span>{t.detail.totalSavings}</span>
+              <span id="checkout-savings-val" class="font-mono font-black">+{formatEurPrice(9.66, true)}</span>
+            </div>
+            <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="text-sm font-black text-slate-950">{t.detail.totalToPay}</span>
+              <span id="checkout-total-val" class="text-3xl font-black text-[#30a83c] font-mono">
+                {formatEurPrice(4.14, true)}
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <Button type="button" variant="accent" size="lg" fullWidth={true} id="submit-payment-btn">
+              <span id="pay-btn-label">{t.checkout.payBtnPrefix} <span id="pay-btn-amount">{formatEurPrice(4.14, true)}</span></span>
+              <span id="pay-spinner" class="hidden flex items-center justify-center gap-2">
+                <svg class="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>{t.checkout.processing}</span>
+              </span>
+            </Button>
+            <p class="text-[10px] text-slate-400 text-center mt-2.5">{t.checkout.payNote}</p>
+          </div>
+        </Card>
+      </div>
+    </div>
+  </div>
+
+  <script define:vars={{ lang, tCheckout: t.checkout, tDetail: t.detail, tCommon: t.common }}>
+    window.__CHECKOUT_LANG = lang;
+    window.__T_CHECKOUT = tCheckout;
+    window.__T_DETAIL = tDetail;
+    window.__T_COMMON = tCommon;
+  </script>
+
+  <script>
+    import { getSession, decrementProductStock } from '../../lib/session';
+
+    const locale = (window as any).__CHECKOUT_LANG || 'lt';
+    const tCheckout = (window as any).__T_CHECKOUT || {};
+    const tDetail = (window as any).__T_DETAIL || {};
+    const tCommon = (window as any).__T_COMMON || {};
+
+    const session = getSession();
+    if (session.isLoggedIn && session.role === 'vendor') {
+      window.location.replace(`/${locale}/vendor/dashboard`);
+    }
+
+    let selectedMethod = 'banklink';
+    let selectedBank = 'Swedbank';
+    let currentOrderData: any = {
+      productId: 'p-01',
+      title: locale === 'en' ? 'Butter Croissants & Cinnamon Buns Bundle' : 'Sviestinių kruasanų ir cinamoninių bandelių krepšelis',
+      photoUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=80',
+      vendorName: 'Senamiesčio Kepyklėlė',
+      vendorAddress: 'Pilies g. 14',
+      vendorCity: 'Vilnius',
+      quantity: 1,
+      unitPrice: 4.14,
+      totalPrice: 4.14,
+      deliveryType: 'pickup',
+      deliveryFee: 0.0,
+      savings: 9.66,
+      pickupWindow: '18:00 - 19:30',
+    };
+
+    try {
+      const stored = localStorage.getItem('zaibas_active_reservation');
+      if (stored) {
+        currentOrderData = { ...currentOrderData, ...JSON.parse(stored) };
+      }
+    } catch (e) {}
+
+    function formatEur(n: number) {
+      return new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' EUR';
+    }
+
+    function formatPortionsClient(n: number) {
+      if (locale === 'en') return n === 1 ? `${n} portion` : `${n} portions`;
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} porcija`;
+      if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} porcijos`;
+      return `${n} porcijų`;
+    }
+
+    if (currentOrderData.photoUrl) {
+      (document.getElementById('summary-item-img') as HTMLImageElement).src = currentOrderData.photoUrl;
+    }
+    document.getElementById('summary-item-title')!.textContent = currentOrderData.title;
+    document.getElementById('summary-vendor-name')!.textContent = `${currentOrderData.vendorName} · ${currentOrderData.vendorCity}`;
+    document.getElementById('summary-qty-count')!.textContent = `${tCheckout.qtyLabel} ${formatPortionsClient(currentOrderData.quantity)}`;
+    document.getElementById('summary-item-unit-price')!.textContent = formatEur(currentOrderData.unitPrice);
+
+    if (currentOrderData.deliveryType === 'delivery') {
+      document.getElementById('summary-delivery-label')!.textContent = tDetail.centralDelivery;
+      document.getElementById('summary-delivery-badge')!.textContent = '+2,50 EUR';
+      document.getElementById('summary-delivery-desc')!.textContent = tDetail.centralDeliveryDesc;
+    } else {
+      document.getElementById('summary-delivery-label')!.textContent = tDetail.pickupAtVendor;
+      document.getElementById('summary-delivery-badge')!.textContent = tCommon.free;
+      document.getElementById('summary-delivery-desc')!.textContent = `${tCommon.pickup}: ${currentOrderData.pickupWindow}`;
+    }
+
+    const subtotal = currentOrderData.quantity * currentOrderData.unitPrice;
+    const fee = currentOrderData.deliveryFee || 0.0;
+    const finalTotal = subtotal + fee;
+
+    document.getElementById('checkout-subtotal-val')!.textContent = formatEur(subtotal);
+    document.getElementById('checkout-fee-val')!.textContent = formatEur(fee);
+    document.getElementById('checkout-savings-val')!.textContent = '+' + formatEur(currentOrderData.savings || 9.66);
+    document.getElementById('checkout-total-val')!.textContent = formatEur(finalTotal);
+    document.getElementById('pay-btn-amount')!.textContent = formatEur(finalTotal);
+
+    let holdSecs = 14 * 60 + 55;
+    const timerEl = document.getElementById('checkout-timer-display');
+    setInterval(() => {
+      if (holdSecs > 0) {
+        holdSecs--;
+        const m = Math.floor(holdSecs / 60);
+        const s = holdSecs % 60;
+        if (timerEl) timerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+      }
+    }, 1000);
+
+    const methodCards = document.querySelectorAll<HTMLElement>('.pay-method-card');
+    const cardFormPanel = document.getElementById('card-form-subpanel');
+    const sepaPanel = document.getElementById('sepa-subpanel');
+
+    methodCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const method = card.getAttribute('data-method') || 'banklink';
+        selectedMethod = method;
+
+        methodCards.forEach((c) => {
+          c.classList.remove('border-[#30a83c]', 'bg-[#defde4]/20');
+          c.classList.add('border-slate-200', 'bg-white');
+          const radio = c.querySelector('input[type="radio"]') as HTMLInputElement | null;
+          if (radio) radio.checked = false;
+        });
+
+        card.classList.add('border-[#30a83c]', 'bg-[#defde4]/20');
+        card.classList.remove('border-slate-200', 'bg-white');
+        const radio = card.querySelector('input[type="radio"]') as HTMLInputElement | null;
+        if (radio) radio.checked = true;
+
+        cardFormPanel?.classList.toggle('hidden', method !== 'card');
+        sepaPanel?.classList.toggle('hidden', method !== 'sepa');
+      });
+    });
+
+    document.querySelectorAll('.bank-pill-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.bank-pill-btn').forEach((b) => {
+          b.classList.remove('border-[#fb6001]', 'border-2');
+          b.classList.add('border', 'border-slate-200');
+        });
+        const target = e.currentTarget as HTMLElement;
+        target.classList.add('border-[#fb6001]', 'border-2');
+        target.classList.remove('border-slate-200');
+        selectedBank = target.getAttribute('data-bank') || 'Swedbank';
+      });
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const shouldFail = urlParams.get('fail') === '1';
+
+    document.getElementById('toggle-fail-state-btn')?.addEventListener('click', () => {
+      window.location.search = window.location.search.includes('fail=1') ? '' : '?fail=1';
+    });
+
+    const submitBtn = document.getElementById('submit-payment-btn') as HTMLButtonElement | null;
+    const btnLabel = document.getElementById('pay-btn-label');
+    const paySpinner = document.getElementById('pay-spinner');
+    const failAlert = document.getElementById('payment-failed-alert');
+
+    const executePayment = () => {
+      failAlert?.classList.add('hidden');
+      if (submitBtn) submitBtn.disabled = true;
+      btnLabel?.classList.add('hidden');
+      paySpinner?.classList.remove('hidden');
+
+      setTimeout(() => {
+        if (shouldFail) {
+          if (submitBtn) submitBtn.disabled = false;
+          btnLabel?.classList.remove('hidden');
+          paySpinner?.classList.add('hidden');
+          failAlert?.classList.remove('hidden');
+          failAlert?.scrollIntoView({ behavior: 'smooth' });
+
+          window.zaibasToast({ title: tCheckout.failToastTitle, message: tCheckout.failToastMsg, type: 'error', duration: 5000 });
+        } else {
+          const orderNumber = 'ZB-' + Math.floor(10000 + Math.random() * 90000);
+          const pickupCode = 'ZBS-' + Math.floor(1000 + Math.random() * 9000);
+
+          const completedOrder = {
+            orderNumber,
+            pickupCode,
+            paidAt: new Date().toISOString(),
+            paymentMethod: selectedMethod === 'banklink' ? `Banklink (${selectedBank})` : selectedMethod,
+            finalAmount: finalTotal,
+            ...currentOrderData,
+          };
+
+          localStorage.setItem('zaibas_completed_order', JSON.stringify(completedOrder));
+          localStorage.removeItem('zaibas_active_reservation');
+          decrementProductStock(currentOrderData.productId, currentOrderData.quantity);
+
+          window.zaibasToast({ title: tCheckout.successToastTitle, message: tCheckout.successToastMsg, type: 'success', duration: 2500 });
+
+          setTimeout(() => {
+            window.location.href = `/${locale}/success`;
+          }, 500);
+        }
+      }, 1500);
+    };
+
+    submitBtn?.addEventListener('click', executePayment);
+    document.getElementById('retry-payment-btn')?.addEventListener('click', executePayment);
+  </script>
+</BaseLayout>

@@ -1,0 +1,613 @@
+[
+  {
+    "id": "TC001",
+    "title": "Customer completes payment with Swedbank Banklink",
+    "description": "A customer can choose Swedbank Banklink on checkout and reach the success confirmation after payment processing.",
+    "category": "Quantity Selection, Checkout, and Banklink Payment",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /checkout"
+      },
+      {
+        "type": "action",
+        "description": "Select the Swedbank banklink payment option"
+      },
+      {
+        "type": "action",
+        "description": "Submit the payment"
+      },
+      {
+        "type": "action",
+        "description": "Wait for the payment simulation to complete"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the success confirmation is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the pickup code and CO2 impact are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC002",
+    "title": "Customer reserves the available quantity for a product",
+    "description": "A customer can select the available quantity on a product detail page and proceed to checkout with the reservation started.",
+    "category": "Quantity Selection, Checkout, and Banklink Payment",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /food/p-03"
+      },
+      {
+        "type": "action",
+        "description": "Increase the quantity to the available stock amount"
+      },
+      {
+        "type": "action",
+        "description": "Reserve the item and proceed to checkout"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the checkout page is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC003",
+    "title": "Customer completes checkout after reserving the last item",
+    "description": "A customer can reserve the remaining stock of a product, complete payment, and reach the success confirmation with order details.",
+    "category": "Stock Reaches Zero and Vendor Sold-Out Notification",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the customer login credentials"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Open the product detail page for the target item"
+      },
+      {
+        "type": "action",
+        "description": "Select the full remaining quantity"
+      },
+      {
+        "type": "action",
+        "description": "Reserve the item and continue to checkout"
+      },
+      {
+        "type": "action",
+        "description": "Choose Swedbank Banklink as the payment method"
+      },
+      {
+        "type": "action",
+        "description": "Complete the payment"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the success confirmation is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the pickup code and CO2 impact are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC004",
+    "title": "Customer signs in and reaches the marketplace",
+    "description": "A customer can sign in and land on the food marketplace ready to browse products.",
+    "category": "Customer Login and Food Discovery",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select customer mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user lands on the food marketplace"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC005",
+    "title": "Vendor signs in and reaches the dashboard",
+    "description": "A vendor can sign in and land on the protected vendor dashboard.",
+    "category": "Vendor Login, Product Upload, and Dashboard Listing",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select vendor mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the vendor dashboard is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC006",
+    "title": "Vendor routes redirect unauthenticated visitors",
+    "description": "An unauthenticated visitor who tries to open vendor-only pages is redirected to the vendor login error state.",
+    "category": "Vendor Login, Product Upload, and Dashboard Listing",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /vendor/dashboard"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is redirected to the vendor login page with a vendor-only access error"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /vendor/upload"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is redirected to the vendor login page with a vendor-only access error"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC007",
+    "title": "Vendor sees sold-out state after the last item is purchased",
+    "description": "After the final unit is bought, the vendor dashboard shows the product as sold out and offers a restock action.",
+    "category": "Stock Reaches Zero and Vendor Sold-Out Notification",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the vendor login credentials"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Open the vendor dashboard"
+      },
+      {
+        "type": "action",
+        "description": "Inspect the product list for the target product"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the product is marked as sold out"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a restock action is available"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC008",
+    "title": "Vendor dashboard shows sold-out state and restock action after last item is purchased",
+    "description": "After the last available item is reserved by a customer, the vendor dashboard shows the sold-out badge, a restock action, and an unread sold-out notification.",
+    "category": "Vendor Login, Product Upload, and Dashboard Listing",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /food/p-03"
+      },
+      {
+        "type": "action",
+        "description": "Increase the quantity to the available stock amount"
+      },
+      {
+        "type": "action",
+        "description": "Reserve the item and proceed to checkout"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /checkout"
+      },
+      {
+        "type": "action",
+        "description": "Select the Swedbank banklink payment option"
+      },
+      {
+        "type": "action",
+        "description": "Submit the payment"
+      },
+      {
+        "type": "action",
+        "description": "Wait for the payment simulation to complete"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select vendor mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the notification bell dropdown"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the sold-out badge is visible in the vendor dashboard"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a restock action and an unread sold-out notification are visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC009",
+    "title": "Customer opens a product detail page",
+    "description": "A customer can open a product from the marketplace and reach its detail page.",
+    "category": "Customer Login and Food Discovery",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select customer mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open a product card"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the product detail page is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC010",
+    "title": "Vendor sees sold-out notification in the dashboard bell",
+    "description": "When stock reaches zero, the vendor can open the notifications dropdown and see an unread sold-out alert for the affected product.",
+    "category": "Stock Reaches Zero and Vendor Sold-Out Notification",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the vendor login credentials"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Open the vendor dashboard"
+      },
+      {
+        "type": "action",
+        "description": "Open the notifications dropdown"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an unread sold-out notification is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the notification references the affected product"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC011",
+    "title": "Customers are redirected from the vendor dashboard",
+    "description": "An unauthenticated or customer user trying to open the vendor dashboard is sent back to the login flow with a vendor access error.",
+    "category": "Route Protection for Vendor Pages",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /vendor/dashboard"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is redirected to the login page"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a vendor access error is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC012",
+    "title": "Vendor uploads a product and sees it on the dashboard",
+    "description": "A vendor can create a new product from the upload flow and verify that it appears in the dashboard product list.",
+    "category": "Vendor Login, Product Upload, and Dashboard Listing",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select vendor mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the add-product flow"
+      },
+      {
+        "type": "action",
+        "description": "Fill the product title field"
+      },
+      {
+        "type": "action",
+        "description": "Fill the product description field"
+      },
+      {
+        "type": "action",
+        "description": "Fill the original price field"
+      },
+      {
+        "type": "action",
+        "description": "Use the discount suggestion helper"
+      },
+      {
+        "type": "action",
+        "description": "Publish the product"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the new product appears in the vendor dashboard product list"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC013",
+    "title": "Customers are redirected from the vendor upload page",
+    "description": "An unauthenticated or customer user trying to open the vendor upload page is sent back to the login flow with a vendor access error.",
+    "category": "Route Protection for Vendor Pages",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /vendor/upload"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is redirected to the login page"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a vendor access error is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC014",
+    "title": "Customer filters and searches the product list",
+    "description": "A customer can narrow the marketplace results by category and search terms and see the filtered product cards.",
+    "category": "Customer Login and Food Discovery",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Select customer mode"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Select a product category filter"
+      },
+      {
+        "type": "action",
+        "description": "Fill a search term into the food search field"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the filtered product cards are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC015",
+    "title": "Login page fits within a narrow mobile viewport",
+    "description": "The login page renders without horizontal overflow on a narrow mobile viewport.",
+    "category": "Mobile Viewport Responsiveness",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set the browser viewport to a narrow mobile size"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the page fits within the visible viewport width"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC016",
+    "title": "Food listing page fits within a narrow mobile viewport",
+    "description": "The food listing page renders without horizontal overflow on a narrow mobile viewport.",
+    "category": "Mobile Viewport Responsiveness",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set the browser viewport to a narrow mobile size"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /food"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the page fits within the visible viewport width"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC017",
+    "title": "Product detail page fits within a narrow mobile viewport",
+    "description": "The product detail page renders without horizontal overflow on a narrow mobile viewport.",
+    "category": "Mobile Viewport Responsiveness",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set the browser viewport to a narrow mobile size"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /food/p-01"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the page fits within the visible viewport width"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC018",
+    "title": "Core pages fit without horizontal overflow on a narrow viewport",
+    "description": "The main customer and public pages render without horizontal overflow and remain usable on a narrow browser window.",
+    "category": "Customer Login and Food Discovery",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the login page fits without horizontal overflow"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /food"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the food marketplace fits without horizontal overflow"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /food/p-01"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the product detail page fits without horizontal overflow"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /checkout"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the checkout page fits without horizontal overflow"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /success"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the success page fits without horizontal overflow"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /waste"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the waste dashboard fits without horizontal overflow"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC019",
+    "title": "Waste dashboard fits within a narrow mobile viewport",
+    "description": "The waste telemetry dashboard renders without horizontal overflow on a narrow mobile viewport.",
+    "category": "Mobile Viewport Responsiveness",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set the browser viewport to a narrow mobile size"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /waste"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the page fits within the visible viewport width"
+      }
+    ],
+    "priority": "Low"
+  }
+]

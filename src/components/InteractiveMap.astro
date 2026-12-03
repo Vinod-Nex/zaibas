@@ -1,0 +1,120 @@
+---
+import { MOCK_FOOD_ITEMS } from '../data/mockData';
+---
+
+<section id="map-section" class="py-12 border-t border-zinc-800/80 bg-zinc-950/60">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-semibold mb-2">
+          🗺️ Geografinė lokacija
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight text-white">Interaktyvus Maisto Gelbėjimo Žemėlapis</h2>
+        <p class="text-sm text-zinc-400 mt-1">Raskite artimiausią kavinę ar parduotuvę su aktyviais pasiūlymais.</p>
+      </div>
+
+      <!-- Quick City Selectors for Map -->
+      <div class="flex items-center gap-2">
+        <button class="map-city-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition" data-lat="54.6872" data-lng="25.2797" data-name="Vilnius">
+          Vilnius Senamiestis
+        </button>
+        <button class="map-city-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition" data-lat="54.8985" data-lng="23.9036" data-name="Kaunas">
+          Kaunas Centras
+        </button>
+        <button class="map-city-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 transition" data-lat="55.7093" data-lng="21.1342" data-name="Klaipėda">
+          Klaipėda Senamiestis
+        </button>
+      </div>
+    </div>
+
+    <!-- Map Canvas Layout (Vercel-style Dark Vector Map with interactive pin radar) -->
+    <div class="relative w-full h-[450px] rounded-2xl bg-zinc-900/90 border border-zinc-800 overflow-hidden shadow-2xl flex flex-col justify-between p-6">
+      <!-- Grid pattern representing Lithuania coordinate mesh -->
+      <div class="absolute inset-0 bg-[linear-gradient(to_right,#27272a22_1px,transparent_1px),linear-gradient(to_bottom,#27272a22_1px,transparent_1px)] bg-[size:40px_40px]"></div>
+
+      <!-- Map Overlay Header -->
+      <div class="relative z-10 flex items-center justify-between">
+        <div class="bg-zinc-950/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-zinc-800/80 text-xs text-zinc-300 flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span>Aktyvūs maisto taškai Lietuvoje: <strong class="text-white font-mono">{MOCK_FOOD_ITEMS.length}</strong></span>
+        </div>
+
+        <div class="bg-zinc-950/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-zinc-800/80 text-xs text-zinc-400 font-mono">
+          Radar GPS: 54.6872° N, 25.2797° E
+        </div>
+      </div>
+
+      <!-- Interactive Pin Markers positioned across the container -->
+      <div class="relative z-10 w-full h-full my-auto flex items-center justify-center">
+        <!-- SVG Map of Lithuania Contour / Schematic -->
+        <div class="relative w-full max-w-2xl h-64 bg-zinc-950/40 rounded-xl border border-zinc-800/40 p-4 flex items-center justify-center">
+          <!-- Stylized map background -->
+          <div class="text-zinc-800 font-mono font-black text-6xl tracking-widest select-none opacity-20">
+            LIETUVA
+          </div>
+
+          <!-- Vilnius Pin 1 -->
+          <div class="absolute top-[35%] right-[28%] group cursor-pointer" onclick="alert('Senamiesčio Kepyklėlė (Vilnius): 4.35 € (-70%)')">
+            <div class="relative flex items-center justify-center">
+              <span class="animate-ping absolute inline-flex h-8 w-8 rounded-full bg-amber-400 opacity-60"></span>
+              <div class="relative px-2.5 py-1 rounded-full bg-amber-500 text-zinc-950 text-[11px] font-extrabold shadow-lg flex items-center gap-1">
+                ⚡️ -70%
+              </div>
+            </div>
+            <div class="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 text-zinc-200 border border-zinc-700 text-[10px] px-2 py-1 rounded shadow-xl hidden group-hover:block z-30">
+              Senamiesčio Kepyklėlė (Vilnius)
+            </div>
+          </div>
+
+          <!-- Vilnius Pin 2 -->
+          <div class="absolute top-[48%] right-[25%] group cursor-pointer" onclick="alert('Sushi Express (Vilnius): 9.80 € (-65%)')">
+            <div class="relative flex items-center justify-center">
+              <div class="relative px-2.5 py-1 rounded-full bg-red-500 text-white text-[11px] font-extrabold shadow-lg flex items-center gap-1">
+                🍣 -65%
+              </div>
+            </div>
+            <div class="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 text-zinc-200 border border-zinc-700 text-[10px] px-2 py-1 rounded shadow-xl hidden group-hover:block z-30">
+              Sushi Express Šnipiškės
+            </div>
+          </div>
+
+          <!-- Kaunas Pin -->
+          <div class="absolute top-[46%] left-[44%] group cursor-pointer" onclick="alert('Bernelių Užeiga (Kaunas): 6.72 € (-60%)')">
+            <div class="relative flex items-center justify-center">
+              <span class="animate-ping absolute inline-flex h-7 w-7 rounded-full bg-emerald-400 opacity-50"></span>
+              <div class="relative px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 text-[11px] font-extrabold shadow-lg flex items-center gap-1">
+                🍲 Kaunas -60%
+              </div>
+            </div>
+            <div class="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 text-zinc-200 border border-zinc-700 text-[10px] px-2 py-1 rounded shadow-xl hidden group-hover:block z-30">
+              Bernelių Užeiga (Kaunas)
+            </div>
+          </div>
+
+          <!-- Klaipėda Pin -->
+          <div class="absolute top-[28%] left-[16%] group cursor-pointer" onclick="alert('Klaipėdos Žuvinė (Klaipėda): 8.80 € (-60%)')">
+            <div class="relative flex items-center justify-center">
+              <div class="relative px-2.5 py-1 rounded-full bg-blue-500 text-white text-[11px] font-extrabold shadow-lg flex items-center gap-1">
+                🐟 Klaipėda
+              </div>
+            </div>
+            <div class="absolute top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 text-zinc-200 border border-zinc-700 text-[10px] px-2 py-1 rounded shadow-xl hidden group-hover:block z-30">
+              Klaipėdos Žuvinė (Turgaus a.)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Footer Legend -->
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 bg-zinc-950/80 backdrop-blur-md p-3 rounded-xl border border-zinc-800/80 text-xs">
+        <div class="flex items-center gap-4 text-zinc-400">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> >70% Nuolaida</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Karštas maistas</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Restoranai</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Pajūris / Šviežia</span>
+        </div>
+        <span class="text-zinc-500 text-[11px]">Paspauskite tašką peržiūrėti pasiūlymą</span>
+      </div>
+    </div>
+  </div>
+</section>

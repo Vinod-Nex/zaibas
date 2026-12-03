@@ -1,0 +1,98 @@
+---
+interface Props {
+  id: string;
+  title?: string;
+  description?: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const {
+  id,
+  title,
+  description,
+  size = 'md',
+} = Astro.props;
+
+const sizeClasses = {
+  sm: 'max-w-md',
+  md: 'max-w-lg',
+  lg: 'max-w-2xl',
+};
+---
+
+<dialog
+  id={id}
+  class="backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm bg-transparent p-4 sm:p-6 w-full max-w-full m-auto open:flex flex-col items-center justify-center transition-all duration-300"
+>
+  <div
+    class={`relative w-full ${sizeClasses[size]} bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden p-6 sm:p-7 text-slate-900 animate-in fade-in zoom-in-95 duration-200`}
+  >
+    <!-- Header -->
+    <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+      <div>
+        {title && <h3 class="text-xl font-bold tracking-tight text-slate-900">{title}</h3>}
+        {description && <p class="text-xs text-slate-500 mt-1">{description}</p>}
+      </div>
+
+      <button
+        type="button"
+        data-modal-close={id}
+        class="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-2 rounded-xl transition-colors focus:outline-none"
+        aria-label="Uždaryti"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="py-5">
+      <slot />
+    </div>
+
+    <!-- Footer -->
+    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+      <slot name="footer" />
+    </div>
+  </div>
+</dialog>
+
+<script>
+  // Setup modal triggers for open & close
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    
+    // Close button click
+    const closeBtn = target.closest('[data-modal-close]');
+    if (closeBtn) {
+      const modalId = closeBtn.getAttribute('data-modal-close');
+      const dialog = document.getElementById(modalId || '') as HTMLDialogElement | null;
+      dialog?.close();
+      return;
+    }
+
+    // Open button click
+    const openBtn = target.closest('[data-modal-open]');
+    if (openBtn) {
+      const modalId = openBtn.getAttribute('data-modal-open');
+      const dialog = document.getElementById(modalId || '') as HTMLDialogElement | null;
+      dialog?.showModal();
+      return;
+    }
+
+    // Click outside backdrop to close
+    if (target.tagName === 'DIALOG' && (target as HTMLDialogElement).open) {
+      const rect = target.getBoundingClientRect();
+      const isInDialog = (
+        rect.top <= e.clientY &&
+        e.clientY <= rect.top + rect.height &&
+        rect.left <= e.clientX &&
+        e.clientX <= rect.left + rect.width
+      );
+      if (!isInDialog) {
+        (target as HTMLDialogElement).close();
+      }
+    }
+  });
+</script>

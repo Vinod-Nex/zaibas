@@ -1,0 +1,312 @@
+---
+import '../styles/global.css';
+import Toast from '../components/Toast.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import {
+  getTranslations,
+  normalizeLocale,
+  switchLocalePath,
+  localePath,
+  type Locale,
+} from '../i18n/utils';
+
+interface Props {
+  title?: string;
+  description?: string;
+  activeTab?: 'dashboard' | 'upload';
+  locale?: Locale;
+}
+
+const activeLocale: Locale = normalizeLocale(
+  Astro.props.locale || Astro.params.lang || Astro.currentLocale || 'lt'
+);
+const t = getTranslations(activeLocale);
+
+const {
+  title = t.vendor.dashboardTitle,
+  description = t.meta.defaultDesc,
+  activeTab = 'dashboard',
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const ltPath = switchLocalePath(currentPath, 'lt');
+const enPath = switchLocalePath(currentPath, 'en');
+const siteBase = Astro.site || new URL('https://zaibas.lt');
+const ltAbsoluteUrl = new URL(ltPath, siteBase).href;
+const enAbsoluteUrl = new URL(enPath, siteBase).href;
+---
+
+<!doctype html>
+<html lang={t.meta.htmlLang} class="scroll-smooth bg-[#f8fafc] text-slate-900">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡️</text></svg>">
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- SEO hreflang alternate tags -->
+    <link rel="alternate" hreflang="lt" href={ltAbsoluteUrl} />
+    <link rel="alternate" hreflang="en" href={enAbsoluteUrl} />
+    <link rel="alternate" hreflang="x-default" href={ltAbsoluteUrl} />
+
+    <!-- Immediate Route Protection Guard before render -->
+    <script is:inline define:vars={{ activeLocale }}>
+      try {
+        var raw = localStorage.getItem('zaibas_user_session');
+        var sess = raw ? JSON.parse(raw) : null;
+        if (!sess || !sess.isLoggedIn || sess.role !== 'vendor') {
+          window.location.replace('/' + activeLocale + '/login?role=vendor&error=vendor_only');
+        }
+      } catch (e) {
+        window.location.replace('/' + activeLocale + '/login?role=vendor&error=vendor_only');
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body class="min-h-screen flex flex-col font-sans bg-[#f8fafc] text-slate-900 antialiased selection:bg-[#defde4] selection:text-[#0e5b17]">
+
+    <!-- Minimal Vendor Navigation Header -->
+    <header class="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        
+        <!-- Logo "Zaibas Mustang" -->
+        <BrandLogo
+          href={localePath(activeLocale, '/vendor/dashboard')}
+          badgeText={t.vendor.navBadge}
+          badgeTone="amber"
+          compactOnMobile={true}
+        />
+
+        <!-- Minimal Nav: Dashboard | Add product | Notifications | Language | Logout -->
+        <nav class="flex items-center gap-1 sm:gap-2">
+          
+          <!-- 1. Dashboard -->
+          <a
+            href={localePath(activeLocale, '/vendor/dashboard')}
+            class={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition whitespace-nowrap ${
+              activeTab === 'dashboard'
+                ? 'bg-[#defde4] text-[#0e5b17]'
+                : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+            }`}
+          >
+            {t.vendor.navDashboard}
+          </a>
+
+          <!-- 2. Add product -->
+          <a
+            href={localePath(activeLocale, '/vendor/upload')}
+            class={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center gap-1 whitespace-nowrap ${
+              activeTab === 'upload'
+                ? 'bg-[#defde4] text-[#0e5b17]'
+                : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
+            }`}
+          >
+            <span>+</span>
+            <span class="hidden sm:inline">{t.vendor.navAddProduct}</span>
+          </a>
+
+          <!-- 3. Notifications (Bell Icon + Badge + Dropdown) -->
+          <div class="relative" id="vendor-notif-wrapper">
+            <button
+              type="button"
+              id="vendor-notif-btn"
+              class="relative p-2 rounded-xl text-slate-600 hover:text-slate-950 hover:bg-slate-100 transition focus:outline-none"
+              aria-label={t.vendor.navNotifications}
+              title={t.vendor.navNotifications}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span
+                id="vendor-notif-badge"
+                class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#fb6001] text-white text-[10px] font-black flex items-center justify-center shadow-xs"
+              >
+                0
+              </span>
+            </button>
+
+            <!-- Notifications Dropdown -->
+            <div
+              id="vendor-notif-dropdown"
+              class="hidden absolute right-0 mt-2 w-72 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50"
+            >
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <span class="text-xs font-extrabold text-slate-900">{t.vendor.navNotifications}</span>
+                <button
+                  type="button"
+                  id="mark-notifs-read-btn"
+                  class="text-[11px] font-semibold text-[#30a83c] hover:underline"
+                >
+                  {t.vendor.markAllRead}
+                </button>
+              </div>
+              <div id="vendor-notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
+                <p class="p-4 text-center text-slate-400">{t.vendor.noNotifications}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Language Switcher preserving current vendor route -->
+          <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200 text-[10px] font-bold">
+            <a
+              href={ltPath}
+              class={`px-2 py-1 rounded-lg transition ${activeLocale === 'lt' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              LT
+            </a>
+            <a
+              href={enPath}
+              class={`px-2 py-1 rounded-lg transition ${activeLocale === 'en' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              EN
+            </a>
+          </div>
+
+          <!-- 4. Logout -->
+          <button
+            type="button"
+            id="vendor-nav-logout-btn"
+            class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-100 transition whitespace-nowrap"
+          >
+            {t.vendor.navLogout}
+          </button>
+
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Slot -->
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-slate-200 bg-white py-6 text-center text-[11px] text-slate-400">
+      <p>© {new Date().getFullYear()} {t.footer.copyright}</p>
+    </footer>
+
+    <Toast />
+
+    <!-- Route Guard, Notifications Dropdown & Logout Script -->
+    <script define:vars={{ activeLocale, tVendor: t.vendor }}>
+      window.__ZAIBAS_LOCALE = activeLocale;
+      window.__ZAIBAS_T_VENDOR = tVendor;
+    </script>
+
+    <script>
+      import {
+        getSession,
+        logoutUser,
+        getVendorNotifications,
+        markAllNotificationsRead,
+      } from '../lib/session';
+
+      const locale = (window as any).__ZAIBAS_LOCALE || 'lt';
+      const tVendor = (window as any).__ZAIBAS_T_VENDOR || {};
+
+      const session = getSession();
+      if (!session.isLoggedIn || session.role !== 'vendor') {
+        window.location.replace(`/${locale}/login?role=vendor&error=vendor_only`);
+      }
+
+      const vendorId = session.vendorId || 'v-01';
+
+      function formatNotifMessage(n: any) {
+        if (locale === 'lt') {
+          return `Jūsų prekė „${n.productTitle}“ išparduota`;
+        }
+        return `Your product ${n.productTitle} is sold out`;
+      }
+
+      function renderNotifications() {
+        const list = getVendorNotifications(vendorId);
+        const unread = list.filter((n) => !n.read);
+        const badge = document.getElementById('vendor-notif-badge');
+        const listEl = document.getElementById('vendor-notif-list');
+
+        if (badge) {
+          if (unread.length > 0) {
+            badge.textContent = unread.length.toString();
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+
+        if (listEl) {
+          if (list.length === 0) {
+            listEl.innerHTML = `<p class="p-5 text-center text-slate-400 text-xs">${tVendor.noNotifications || 'No notifications.'}</p>`;
+          } else {
+            listEl.innerHTML = list
+              .map(
+                (n) => `
+              <div class="p-3.5 flex items-start gap-2.5 ${n.read ? 'bg-white' : 'bg-[#fff3ec]/50'}">
+                <span class="text-base shrink-0 mt-0.5">🔔</span>
+                <div class="flex-1">
+                  <p class="font-bold text-slate-900 leading-snug">${formatNotifMessage(n)}</p>
+                  <p class="text-[10px] text-slate-400 mt-1">${n.createdAt} · ${n.read ? (locale === 'en' ? 'Read' : 'Perskaityta') : (locale === 'en' ? 'New' : 'Naujas')}</p>
+                </div>
+                ${!n.read ? '<span class="w-2 h-2 rounded-full bg-[#fb6001] shrink-0 mt-1.5"></span>' : ''}
+              </div>
+            `
+              )
+              .join('');
+          }
+        }
+
+        return unread;
+      }
+
+      (window as any).zaibasRefreshVendorNotifications = renderNotifications;
+
+      const unreadOnLoad = renderNotifications();
+      if (unreadOnLoad.length > 0) {
+        setTimeout(() => {
+          (window as any).zaibasToast?.({
+            title: tVendor.soldOutAlertTitle || 'Sold out! 🔔',
+            message: formatNotifMessage(unreadOnLoad[0]),
+            type: 'warning',
+            duration: 5000,
+          });
+        }, 350);
+      }
+
+      const notifBtn = document.getElementById('vendor-notif-btn');
+      const notifDropdown = document.getElementById('vendor-notif-dropdown');
+
+      notifBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        notifDropdown?.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('vendor-notif-wrapper');
+        if (wrapper && !wrapper.contains(e.target as Node)) {
+          notifDropdown?.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('mark-notifs-read-btn')?.addEventListener('click', () => {
+        markAllNotificationsRead(vendorId);
+        renderNotifications();
+      });
+
+      document.getElementById('vendor-nav-logout-btn')?.addEventListener('click', () => {
+        logoutUser();
+        (window as any).zaibasToast?.({
+          title: tVendor.logoutToastTitle || 'Logged out',
+          message: tVendor.logoutToastMsg || 'Signed out.',
+          type: 'info',
+        });
+        setTimeout(() => {
+          window.location.href = `/${locale}/login?role=vendor`;
+        }, 400);
+      });
+    </script>
+  </body>
+</html>

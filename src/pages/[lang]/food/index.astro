@@ -1,0 +1,529 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import VendorMap from '../../../components/VendorMap.astro';
+import { PRODUCTS } from '../../../data/mock';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  formatOffersCount,
+  formatPortions,
+  localePath,
+  type Locale,
+} from '../../../i18n/utils';
+import { localizeProduct } from '../../../i18n/mockTranslations';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+const localizedProducts = PRODUCTS.map((p) => localizeProduct(p, lang));
+---
+
+<BaseLayout title={t.food.pageTitle} description={t.meta.defaultDesc} locale={lang}>
+  <!-- 1. Hero Section with Search Bar -->
+  <section class="bg-gradient-to-b from-white via-slate-50 to-[#f8fafc] border-b border-slate-200/80 pt-10 pb-12 sm:pt-14 sm:pb-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl mx-auto text-center">
+        
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] text-xs font-bold mb-4">
+          <span class="w-2 h-2 rounded-full bg-[#30a83c] animate-pulse"></span>
+          <span>⚡️ {t.food.heroBadge}</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight leading-tight">
+          {t.food.heroTitleLine1} <br class="hidden sm:inline" />
+          <span class="text-[#30a83c]">{t.food.heroTitleLine2}</span>
+        </h1>
+
+        <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
+          {t.food.heroDesc}
+        </p>
+
+        <!-- Search Bar -->
+        <div class="mt-8 max-w-xl mx-auto flex items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm focus-within:ring-2 focus-within:ring-[#30a83c]/20 focus-within:border-[#30a83c] transition-all">
+          <span class="text-lg ml-2 select-none text-slate-400">🔍</span>
+          <input
+            type="search"
+            id="food-search-input"
+            placeholder={t.food.searchPlaceholder}
+            class="w-full px-2 py-2 text-sm text-slate-900 bg-transparent placeholder-slate-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1 hidden"
+          >
+            ✕
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. "Why Zaibas" Strip -->
+  <section class="bg-white border-b border-slate-200 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 text-center">
+        <div class="p-2">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.food.whySavedFood}</p>
+          <p class="text-xl sm:text-2xl font-black text-[#30a83c] font-mono mt-0.5">14 820 kg</p>
+          <span class="text-[10px] text-slate-500 font-medium">{t.food.whySavedFoodSub}</span>
+        </div>
+        <div class="p-2">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.food.whySavedMoney}</p>
+          <p class="text-xl sm:text-2xl font-black text-[#fb6001] font-mono mt-0.5">84 350,00 EUR</p>
+          <span class="text-[10px] text-slate-500 font-medium">{t.food.whySavedMoneySub}</span>
+        </div>
+        <div class="p-2">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.food.whyCo2}</p>
+          <p class="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5">38,5 t</p>
+          <span class="text-[10px] text-[#0e5b17] font-semibold">{t.food.whyCo2Sub}</span>
+        </div>
+        <div class="p-2">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.food.whyPartners}</p>
+          <p class="text-xl sm:text-2xl font-black text-slate-900 font-mono mt-0.5">6</p>
+          <span class="text-[10px] text-slate-500 font-medium">{t.food.whyPartnersSub}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Filter Controls & Sorting -->
+  <section class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
+      
+      <div class="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-none">
+        <span class="text-xs font-bold text-slate-400 uppercase mr-1 shrink-0">{t.food.catLabel}</span>
+        <button class="filter-chip-cat active px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#30a83c] text-white transition shadow-xs whitespace-nowrap" data-cat="all">
+          {t.food.catAll} (15)
+        </button>
+        <button class="filter-chip-cat px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap" data-cat="bakery">
+          {t.food.catBakery} (6)
+        </button>
+        <button class="filter-chip-cat px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap" data-cat="meals">
+          {t.food.catMeals} (6)
+        </button>
+        <button class="filter-chip-cat px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap" data-cat="grocery">
+          {t.food.catGrocery} (3)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <span class="text-slate-500">{t.food.filterCity}</span>
+            <select id="filter-city" class="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer">
+              <option value="all">{t.food.allCities}</option>
+              <option value="Vilnius">Vilnius (8)</option>
+              <option value="Kaunas">Kaunas (7)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <span class="text-slate-500">{t.food.filterMaxPrice}</span>
+            <select id="filter-price" class="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer">
+              <option value="999">{t.common.all}</option>
+              <option value="4">{t.food.upTo} 4,00 EUR</option>
+              <option value="5">{t.food.upTo} 5,00 EUR</option>
+              <option value="7">{t.food.upTo} 7,00 EUR</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <span class="text-slate-500">{t.food.filterDiscount}</span>
+            <select id="filter-discount" class="bg-transparent font-bold text-[#fb6001] focus:outline-none cursor-pointer">
+              <option value="0">{t.food.allDiscounts}</option>
+              <option value="60">≥ 60%</option>
+              <option value="70">≥ 70%</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <span class="text-slate-500">{t.food.filterDistance}</span>
+            <select id="filter-distance" class="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer">
+              <option value="999">{t.common.all}</option>
+              <option value="1">≤ 1 km</option>
+              <option value="2">≤ 2 km</option>
+              <option value="3.5">≤ 3.5 km</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            id="filter-today-toggle"
+            class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:border-slate-300 transition flex items-center gap-1.5"
+          >
+            <span>🕒</span>
+            <span>{t.food.pickupToday}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 ml-auto">
+          <span class="text-slate-500 font-medium">{t.food.sortLabel}</span>
+          <select id="sort-select" class="bg-white border border-slate-200 font-bold text-slate-800 px-3 py-1.5 rounded-xl focus:outline-none cursor-pointer shadow-xs">
+            <option value="discount-desc">{t.food.sortDiscount}</option>
+            <option value="expiry-asc">{t.food.sortExpiry}</option>
+            <option value="distance-asc">{t.food.sortDistance}</option>
+            <option value="price-asc">{t.food.sortPrice}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Loading Skeletons -->
+  <div id="food-skeleton-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+    {[1, 2, 3].map(() => (
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 animate-pulse space-y-4">
+        <div class="h-48 bg-slate-200 rounded-xl"></div>
+        <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+        <div class="h-3 bg-slate-200 rounded w-1/2"></div>
+        <div class="flex justify-between pt-4">
+          <div class="h-6 bg-slate-200 rounded w-20"></div>
+          <div class="h-8 bg-slate-200 rounded w-24"></div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- 5. Product Cards Grid & Map View -->
+  <section class="pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <p class="text-xs text-slate-500 font-semibold" id="active-results-count">
+        {t.food.foundPrefix} {formatOffersCount(15, lang)}
+      </p>
+
+      <!-- List / Map View Toggle -->
+      <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 shadow-xs">
+        <button
+          type="button"
+          id="view-mode-list-btn"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 bg-white text-slate-900 shadow-xs flex items-center gap-1.5"
+        >
+          <span>📋</span>
+          <span>{t.food.viewList}</span>
+        </button>
+        <button
+          type="button"
+          id="view-mode-map-btn"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 transition-all duration-200 flex items-center gap-1.5"
+        >
+          <span>🗺️</span>
+          <span>{t.food.viewMap}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Map View Container -->
+    <div id="map-view-container" class="hidden mb-10">
+      <VendorMap locale={lang} />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="products-catalog-grid">
+      {localizedProducts.map((product) => (
+        <a
+          href={localePath(lang, `/food/${product.id}`)}
+          class="product-item-card block group rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between"
+          data-id={product.id}
+          data-cat={product.category}
+          data-city={product.vendorCity}
+          data-price={product.discountedPrice}
+          data-discount={product.discountPercent}
+          data-distance={product.distanceKm}
+          data-expiry={product.expiryMinutes}
+          data-text={`${product.title} ${product.vendorName} ${product.description}`.toLowerCase()}
+        >
+          <div class="relative h-48 sm:h-52 w-full overflow-hidden bg-slate-100">
+            <img
+              src={product.photoUrl}
+              alt={product.title}
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <div class="absolute top-3 right-3 bg-[#fb6001] text-white text-xs font-black px-2.5 py-1 rounded-full shadow-md flex items-center gap-1 font-mono tracking-tight">
+              <span>-{product.discountPercent}%</span>
+            </div>
+            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+              <span class="bg-white/90 backdrop-blur-xs text-slate-900 text-[11px] font-bold px-2 py-0.5 rounded-lg shadow-xs">
+                {formatPortions(product.quantityLeft, lang)}
+              </span>
+              <span class="bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg">
+                📍 {product.distanceKm} km
+              </span>
+            </div>
+            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+              <span class="text-xs font-bold drop-shadow-sm truncate pr-2">{product.vendorName}</span>
+              <span class="text-[11px] opacity-90 drop-shadow-sm font-medium shrink-0">{product.vendorCity}</span>
+            </div>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  {product.categoryLabel}
+                </span>
+                <span class="text-xs font-semibold text-red-600 flex items-center gap-1">
+                  ⏱️ {product.expiryTime}
+                </span>
+              </div>
+
+              <h2 class="text-base font-bold text-slate-900 group-hover:text-[#30a83c] transition-colors line-clamp-1 leading-snug">
+                {product.title}
+              </h2>
+
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                {product.description}
+              </p>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>{t.common.pickup}:</span>
+                <strong class="text-slate-800 font-semibold">{product.pickupWindow}</strong>
+              </div>
+
+              <div class="flex items-center justify-between items-baseline">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xl font-black text-slate-950 font-mono">
+                    {formatEurPrice(product.discountedPrice, true)}
+                  </span>
+                  <span class="text-xs text-slate-400 line-through font-mono">
+                    {formatEurPrice(product.originalPrice, true)}
+                  </span>
+                </div>
+
+                <span class="text-xs font-bold text-[#30a83c] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  {t.food.viewDetails}
+                </span>
+              </div>
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <!-- 6. Empty State -->
+    <div id="food-empty-state" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-slate-200 mt-4">
+      <div class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-4">
+        🔎
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">{t.food.emptyTitle}</h3>
+      <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">{t.food.emptyDesc}</p>
+      <div class="mt-5">
+        <button
+          type="button"
+          id="reset-all-filters-btn"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition shadow-xs"
+        >
+          {t.food.resetFilters}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script define:vars={{ lang, foundPrefix: t.food.foundPrefix }}>
+    let currentCat = 'all';
+    let currentCity = 'all';
+    let maxPrice = 999;
+    let minDiscount = 0;
+    let maxDistance = 999;
+    let searchQuery = '';
+    let currentSort = 'discount-desc';
+    let pickupTodayOnly = true;
+
+    const cards = Array.from(document.querySelectorAll('.product-item-card'));
+    const container = document.getElementById('products-catalog-grid');
+    const emptyState = document.getElementById('food-empty-state');
+    const skeletonContainer = document.getElementById('food-skeleton-container');
+    const countDisplay = document.getElementById('active-results-count');
+    const searchInput = document.getElementById('food-search-input');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+
+    function pluralOffers(n) {
+      if (lang === 'en') return n === 1 ? `${n} offer` : `${n} offers`;
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} pasiūlymas`;
+      if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} pasiūlymai`;
+      return `${n} pasiūlymų`;
+    }
+
+    const runFilterAndSort = (showSkeleton = false) => {
+      if (showSkeleton && skeletonContainer && container) {
+        skeletonContainer.classList.remove('hidden');
+        container.classList.add('opacity-40');
+        setTimeout(() => {
+          skeletonContainer.classList.add('hidden');
+          container.classList.remove('opacity-40');
+        }, 200);
+      }
+
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const cat = card.getAttribute('data-cat') || '';
+        const city = card.getAttribute('data-city') || '';
+        const price = parseFloat(card.getAttribute('data-price') || '0');
+        const discount = parseInt(card.getAttribute('data-discount') || '0', 10);
+        const distance = parseFloat(card.getAttribute('data-distance') || '0');
+        const text = card.getAttribute('data-text') || '';
+
+        const matchCat = currentCat === 'all' || cat === currentCat;
+        const matchCity = currentCity === 'all' || city === currentCity;
+        const matchPrice = price <= maxPrice;
+        const matchDiscount = discount >= minDiscount;
+        const matchDistance = distance <= maxDistance;
+        const matchSearch = !searchQuery || text.includes(searchQuery);
+
+        if (matchCat && matchCity && matchPrice && matchDiscount && matchDistance && matchSearch) {
+          card.style.display = 'flex';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      const visibleCards = cards.filter((c) => c.style.display !== 'none');
+      visibleCards.sort((a, b) => {
+        if (currentSort === 'discount-desc') {
+          return parseInt(b.getAttribute('data-discount') || '0', 10) - parseInt(a.getAttribute('data-discount') || '0', 10);
+        }
+        if (currentSort === 'expiry-asc') {
+          return parseInt(a.getAttribute('data-expiry') || '0', 10) - parseInt(b.getAttribute('data-expiry') || '0', 10);
+        }
+        if (currentSort === 'distance-asc') {
+          return parseFloat(a.getAttribute('data-distance') || '0') - parseFloat(b.getAttribute('data-distance') || '0');
+        }
+        if (currentSort === 'price-asc') {
+          return parseFloat(a.getAttribute('data-price') || '0') - parseFloat(b.getAttribute('data-price') || '0');
+        }
+        return 0;
+      });
+
+      visibleCards.forEach((c) => container?.appendChild(c));
+
+      if (countDisplay) {
+        countDisplay.textContent = `${foundPrefix} ${pluralOffers(visibleCount)}`;
+      }
+
+      if (visibleCount === 0) {
+        emptyState?.classList.remove('hidden');
+        if (container) container.style.display = 'none';
+      } else {
+        emptyState?.classList.add('hidden');
+        if (container) container.style.display = 'grid';
+      }
+    };
+
+    document.querySelectorAll('.filter-chip-cat').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-chip-cat').forEach((b) => {
+          b.classList.remove('bg-[#30a83c]', 'text-white', 'shadow-xs');
+          b.classList.add('bg-slate-100', 'text-slate-700');
+        });
+        const target = e.currentTarget;
+        target.classList.add('bg-[#30a83c]', 'text-white', 'shadow-xs');
+        target.classList.remove('bg-slate-100', 'text-slate-700');
+        currentCat = target.getAttribute('data-cat') || 'all';
+        runFilterAndSort(true);
+      });
+    });
+
+    document.getElementById('filter-city')?.addEventListener('change', (e) => {
+      currentCity = e.target.value;
+      runFilterAndSort(true);
+    });
+
+    document.getElementById('filter-price')?.addEventListener('change', (e) => {
+      maxPrice = parseFloat(e.target.value);
+      runFilterAndSort(true);
+    });
+
+    document.getElementById('filter-discount')?.addEventListener('change', (e) => {
+      minDiscount = parseInt(e.target.value, 10);
+      runFilterAndSort(true);
+    });
+
+    document.getElementById('filter-distance')?.addEventListener('change', (e) => {
+      maxDistance = parseFloat(e.target.value);
+      runFilterAndSort(true);
+    });
+
+    document.getElementById('sort-select')?.addEventListener('change', (e) => {
+      currentSort = e.target.value;
+      runFilterAndSort(false);
+    });
+
+    const todayBtn = document.getElementById('filter-today-toggle');
+    todayBtn?.addEventListener('click', () => {
+      pickupTodayOnly = !pickupTodayOnly;
+      if (pickupTodayOnly) {
+        todayBtn.classList.add('bg-[#defde4]', 'border-[#bbf7d0]', 'text-[#0e5b17]');
+        todayBtn.classList.remove('bg-slate-50', 'text-slate-700');
+      } else {
+        todayBtn.classList.remove('bg-[#defde4]', 'border-[#bbf7d0]', 'text-[#0e5b17]');
+        todayBtn.classList.add('bg-slate-50', 'text-slate-700');
+      }
+      runFilterAndSort(false);
+    });
+
+    searchInput?.addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      clearSearchBtn?.classList.toggle('hidden', !searchQuery);
+      runFilterAndSort(false);
+    });
+
+    clearSearchBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      runFilterAndSort(false);
+    });
+
+    const listBtn = document.getElementById('view-mode-list-btn');
+    const mapBtn = document.getElementById('view-mode-map-btn');
+    const mapContainer = document.getElementById('map-view-container');
+
+    listBtn?.addEventListener('click', () => {
+      listBtn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+      listBtn.classList.remove('text-slate-500');
+      mapBtn?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+      mapBtn?.classList.add('text-slate-500');
+      mapContainer?.classList.add('hidden');
+      if (container) container.style.display = 'grid';
+      runFilterAndSort(false);
+    });
+
+    mapBtn?.addEventListener('click', () => {
+      mapBtn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+      mapBtn.classList.remove('text-slate-500');
+      listBtn?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+      listBtn?.classList.add('text-slate-500');
+      mapContainer?.classList.remove('hidden');
+      if (container) container.style.display = 'none';
+      emptyState?.classList.add('hidden');
+      window.zaibasInitMap?.();
+    });
+
+    document.getElementById('reset-all-filters-btn')?.addEventListener('click', () => {
+      currentCat = 'all';
+      currentCity = 'all';
+      maxPrice = 999;
+      minDiscount = 0;
+      maxDistance = 999;
+      searchQuery = '';
+      if (searchInput) searchInput.value = '';
+      document.getElementById('filter-city').value = 'all';
+      document.getElementById('filter-price').value = '999';
+      document.getElementById('filter-discount').value = '0';
+      document.getElementById('filter-distance').value = '999';
+      runFilterAndSort(true);
+    });
+  </script>
+</BaseLayout>

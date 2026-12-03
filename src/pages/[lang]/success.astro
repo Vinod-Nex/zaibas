@@ -1,0 +1,257 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
+import Card from '../../components/Card.astro';
+import Modal from '../../components/Modal.astro';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  formatPortions,
+  formatLocalizedDateTime,
+  localePath,
+  type Locale,
+} from '../../i18n/utils';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+const initialDateStr = formatLocalizedDateTime(new Date(), lang);
+---
+
+<BaseLayout title={t.success.pageTitle} description={t.meta.defaultDesc} locale={lang}>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <div class="relative overflow-hidden min-h-[calc(100vh-140px)] py-10 sm:py-16 bg-gradient-to-b from-white via-[#defde4]/20 to-[#f8fafc]">
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      
+      <!-- 1. Celebratory Heading -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-[#defde4] text-[#0e5b17] text-4xl mb-4 border-2 border-[#bbf7d0] shadow-sm">
+          🎉
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] text-xs font-black tracking-tight mb-3">
+          <span>{t.success.badge}</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight leading-tight">
+          {t.success.headline}
+        </h1>
+
+        <p class="text-xs sm:text-sm text-slate-500 mt-2 font-medium">
+          {t.success.subheadline}
+        </p>
+      </div>
+
+      <!-- 2. Environmental Impact Line -->
+      <div class="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#defde4] via-emerald-50 to-[#defde4] border border-[#bbf7d0] shadow-xs flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white border border-[#bbf7d0] flex items-center justify-center text-xl shrink-0 shadow-2xs">
+            🌱
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm font-extrabold text-[#0e5b17]">
+              {t.success.impactTitle} <span id="co2-impact-val">{t.success.impactPrefix} 1,2 {t.success.impactSuffix}</span>
+            </p>
+            <p class="text-[11px] text-emerald-800/80 mt-0.5">{t.success.impactSub}</p>
+          </div>
+        </div>
+        <span class="hidden sm:inline-block text-xs font-mono font-black text-[#0e5b17] bg-white px-2.5 py-1 rounded-lg border border-[#bbf7d0]">
+          -1,2 kg CO₂
+        </span>
+      </div>
+
+      <!-- 3. Digital Pickup Pass -->
+      <Card class="p-6 sm:p-8 border-slate-200 shadow-xl space-y-6" hoverable={false}>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t.success.orderNumber}</span>
+            <p id="order-number-display" class="text-xl font-black font-mono text-slate-950">#ZB-98241</p>
+            <p id="order-date-display" class="text-[11px] text-slate-400 mt-0.5">{initialDateStr}</p>
+          </div>
+
+          <div class="text-right">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#30a83c]">{t.success.paymentStatus}</span>
+            <p class="text-xs font-bold text-[#0e5b17] bg-[#defde4] border border-[#bbf7d0] px-2.5 py-0.5 rounded-full">
+              {t.success.paidBadge}
+            </p>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-7 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500">
+            {t.success.pickupCodeTitle}
+          </p>
+
+          <p id="pickup-code-display" class="text-4xl sm:text-5xl font-black font-mono text-[#fb6001] tracking-wider select-all">
+            ZBS-8429
+          </p>
+
+          <div class="w-36 h-36 bg-white p-2.5 rounded-2xl border-2 border-slate-200 shadow-xs mx-auto flex flex-col items-center justify-center">
+            <svg class="w-full h-full text-slate-900" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14 2h2v4h-2v-4zm-4-4h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h4v2h-4v-2zm-2 4h4v2h-4v-2zm4 2h2v2h-2v-2zM5 5h2v2H5V5zm12 0h2v2h-2V5zM5 17h2v2H5v-2z" />
+            </svg>
+          </div>
+
+          <p class="text-xs text-slate-600 font-medium pt-1">{t.success.qrInstruction}</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
+          <div class="p-4 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">{t.success.basketLabel}</span>
+            <p id="order-item-title" class="font-bold text-slate-900 text-sm leading-snug">
+              {lang === 'en' ? 'Butter Croissants & Cinnamon Buns Bundle' : 'Sviestinių kruasanų ir cinamoninių bandelių krepšelis'}
+            </p>
+            <p id="order-item-qty" class="text-slate-500 text-xs mt-1">
+              <strong>{formatPortions(1, lang)}</strong>
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#fff3ec] border border-[#ffedd5] flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9a3412] block mb-1">{t.success.savedLabel}</span>
+              <p id="order-savings-display" class="text-2xl font-black font-mono text-[#fb6001]">
+                +{formatEurPrice(9.66, true)}
+              </p>
+            </div>
+            <p class="text-[10px] text-[#9a3412] font-semibold">
+              {t.success.paidAfterDiscount} <span id="order-paid-amount" class="font-bold text-slate-900 font-mono">{formatEurPrice(4.14, true)}</span>
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">{t.success.pickupTimeLabel}</span>
+            <p id="order-pickup-time" class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+              <span>🕒</span><span>{t.common.today} 18:00 - 19:30</span>
+            </p>
+            <p class="text-[11px] text-amber-700 font-semibold mt-1">{t.success.arriveNote}</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">{t.success.pickupPlaceLabel}</span>
+            <p id="order-vendor-name" class="font-bold text-slate-900 text-sm">Senamiesčio Kepyklėlė</p>
+            <p id="order-vendor-address" class="text-slate-500 text-xs mt-0.5">Pilies g. 14, Senamiestis, Vilnius</p>
+          </div>
+        </div>
+      </Card>
+
+      <!-- Action Buttons -->
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <Button variant="primary" size="lg" href={localePath(lang, '/food')} class="w-full sm:w-auto">
+          <span>{t.success.backHomeBtn}</span>
+        </Button>
+
+        <button
+          type="button"
+          id="view-orders-btn"
+          class="w-full sm:w-auto px-6 py-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold shadow-xs transition flex items-center justify-center gap-2"
+        >
+          <span>{t.success.viewOrdersBtn}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View My Orders Modal -->
+  <Modal id="my-orders-modal" title={t.success.ordersModalTitle} description={t.success.ordersModalDesc}>
+    <div id="orders-history-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono text-slate-400" id="hist-order-id">#ZB-98241</span>
+          <h4 class="text-xs font-bold text-slate-900" id="hist-item-title">Senamiesčio Kepyklėlė</h4>
+          <p class="text-[11px] text-slate-500" id="hist-vendor">Vilnius</p>
+        </div>
+        <div class="text-right">
+          <span class="text-xs font-bold text-[#30a83c] font-mono block" id="hist-amount">4,14 EUR</span>
+          <span class="text-[10px] font-bold text-emerald-800 bg-[#defde4] px-2 py-0.5 rounded">{t.success.paidBadge}</span>
+        </div>
+      </div>
+    </div>
+
+    <div slot="footer" class="w-full flex items-center justify-end">
+      <Button variant="secondary" size="md" data-modal-close="my-orders-modal">
+        {t.common.close}
+      </Button>
+    </div>
+  </Modal>
+
+  <script define:vars={{ lang, tSuccess: t.success, tCommon: t.common }}>
+    if (typeof window !== 'undefined') {
+      function launchConfetti() {
+        if (typeof window.confetti === 'function') {
+          window.confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ['#30a83c', '#fb6001', '#10b981', '#f59e0b'] });
+          setTimeout(() => { window.confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#30a83c', '#fb6001', '#10b981'] }); }, 250);
+          setTimeout(() => { window.confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#30a83c', '#fb6001', '#10b981'] }); }, 450);
+        }
+      }
+
+      function formatEur(n) {
+        return new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' EUR';
+      }
+
+      function formatPortionsClient(n) {
+        if (lang === 'en') return n === 1 ? `${n} portion` : `${n} portions`;
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return `${n} porcija`;
+        if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} porcijos`;
+        return `${n} porcijų`;
+      }
+
+      try {
+        const raw = localStorage.getItem('zaibas_completed_order');
+        if (raw) {
+          const order = JSON.parse(raw);
+          if (order.orderNumber) document.getElementById('order-number-display').textContent = order.orderNumber;
+          if (order.pickupCode) document.getElementById('pickup-code-display').textContent = order.pickupCode;
+          if (order.title) document.getElementById('order-item-title').textContent = order.title;
+          if (order.quantity) document.getElementById('order-item-qty').innerHTML = `<strong>${formatPortionsClient(order.quantity)}</strong>`;
+          if (order.vendorName) document.getElementById('order-vendor-name').textContent = order.vendorName;
+          if (order.vendorAddress) document.getElementById('order-vendor-address').textContent = `${order.vendorAddress}, ${order.vendorCity || 'Vilnius'}`;
+          if (order.pickupWindow) document.getElementById('order-pickup-time').innerHTML = `<span>🕒</span><span>${tCommon.today} ${order.pickupWindow}</span>`;
+          if (order.finalAmount) document.getElementById('order-paid-amount').textContent = formatEur(order.finalAmount);
+          if (order.paidAt) {
+            document.getElementById('order-date-display').textContent = new Intl.DateTimeFormat(lang === 'lt' ? 'lt-LT' : 'en-GB', {
+              year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            }).format(new Date(order.paidAt));
+          }
+          if (order.savings) {
+            document.getElementById('order-savings-display').textContent = '+' + formatEur(order.savings);
+            const co2 = new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format((order.quantity || 1) * 1.2);
+            document.getElementById('co2-impact-val').textContent = `${tSuccess.impactPrefix} ${co2} ${tSuccess.impactSuffix}`;
+          }
+
+          document.getElementById('hist-order-id').textContent = order.orderNumber;
+          document.getElementById('hist-item-title').textContent = order.title;
+          document.getElementById('hist-vendor').textContent = `${order.vendorName} · ${order.vendorCity}`;
+          document.getElementById('hist-amount').textContent = formatEur(order.finalAmount);
+        }
+      } catch (err) {}
+
+      setTimeout(() => {
+        window.zaibasToast?.({
+          title: tSuccess.emailToastTitle,
+          message: tSuccess.emailToastMsg,
+          type: 'success',
+          duration: 4500,
+        });
+      }, 450);
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', launchConfetti);
+      } else {
+        setTimeout(launchConfetti, 100);
+      }
+
+      document.getElementById('view-orders-btn')?.addEventListener('click', () => {
+        document.getElementById('my-orders-modal')?.showModal();
+      });
+    }
+  </script>
+</BaseLayout>

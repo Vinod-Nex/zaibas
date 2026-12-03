@@ -1,0 +1,367 @@
+---
+import VendorLayout from '../../../layouts/VendorLayout.astro';
+import Button from '../../../components/Button.astro';
+import Card from '../../../components/Card.astro';
+import Badge from '../../../components/Badge.astro';
+import Modal from '../../../components/Modal.astro';
+import {
+  getTranslations,
+  normalizeLocale,
+  localePath,
+  type Locale,
+} from '../../../i18n/utils';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+---
+
+<VendorLayout title={t.vendor.dashboardTitle} description={t.meta.defaultDesc} activeTab="dashboard" locale={lang}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0] flex items-center justify-center text-2xl shrink-0">
+          🏪
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="vendor-name-display" class="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+              Senamiesčio Kepyklėlė
+            </h1>
+            <Badge variant="primary" size="xs">{t.vendor.accountBadge}</Badge>
+          </div>
+          <p id="vendor-email-display" class="text-xs text-slate-500 mt-0.5">
+            Pilies g. 14, Vilnius · info@senamiesciokepykla.lt
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <Button variant="primary" size="sm" href={localePath(lang, '/vendor/upload')}>
+          {t.vendor.addProductBtn}
+        </Button>
+      </div>
+    </div>
+
+    <!-- 4 Summary Tiles -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.vendor.kpiListed}</p>
+        <p id="kpi-items-listed" class="text-2xl sm:text-3xl font-black text-slate-950 mt-2 font-mono">0</p>
+        <span class="text-[11px] text-slate-500 font-medium mt-1 inline-block">{t.vendor.kpiListedSub}</span>
+      </Card>
+
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.vendor.kpiSold}</p>
+        <p id="kpi-items-sold" class="text-2xl sm:text-3xl font-black text-[#fb6001] mt-2 font-mono">0</p>
+        <span class="text-[11px] text-[#9a3412] font-semibold mt-1 inline-block">{t.vendor.kpiSoldSub}</span>
+      </Card>
+
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.vendor.kpiRevenue}</p>
+        <p id="kpi-revenue" class="text-2xl sm:text-3xl font-black text-[#30a83c] mt-2 font-mono">0,00 EUR</p>
+        <span class="text-[11px] text-[#0e5b17] font-semibold mt-1 inline-block">{t.vendor.kpiRevenueSub}</span>
+      </Card>
+
+      <Card class="p-5" hoverable={false}>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{t.vendor.kpiFoodSaved}</p>
+        <p id="kpi-food-saved" class="text-2xl sm:text-3xl font-black text-slate-950 mt-2 font-mono">0,0 kg</p>
+        <span class="text-[11px] text-emerald-700 font-semibold mt-1 inline-block">{t.vendor.kpiFoodSavedSub}</span>
+      </Card>
+    </div>
+
+    <!-- Vendor Products Section -->
+    <div class="mt-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-950">{t.vendor.productsHeading}</h2>
+          <p class="text-xs text-slate-500">{t.vendor.productsSub}</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 text-xs font-semibold self-start sm:self-auto">
+          <button type="button" class="status-filter-btn active px-3 py-1 rounded-lg bg-slate-900 text-white" data-status="all">{t.vendor.filterAll}</button>
+          <button type="button" class="status-filter-btn px-3 py-1 rounded-lg text-slate-600 hover:bg-slate-100" data-status="active">{t.vendor.filterActive}</button>
+          <button type="button" class="status-filter-btn px-3 py-1 rounded-lg text-slate-600 hover:bg-slate-100" data-status="sold_out">{t.vendor.filterSoldOut}</button>
+          <button type="button" class="status-filter-btn px-3 py-1 rounded-lg text-slate-600 hover:bg-slate-100" data-status="expired">{t.vendor.filterExpired}</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-100 bg-slate-50/90 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+                <th class="py-3.5 px-4">{t.vendor.colProduct}</th>
+                <th class="py-3.5 px-4">{t.vendor.colPrice}</th>
+                <th class="py-3.5 px-4">{t.vendor.colStock}</th>
+                <th class="py-3.5 px-4">{t.vendor.colStatus}</th>
+                <th class="py-3.5 px-4 text-right">{t.vendor.colActions}</th>
+              </tr>
+            </thead>
+            <tbody id="vendor-products-tbody" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+
+        <div id="vendor-empty-state" class="hidden py-14 px-4 text-center">
+          <p class="text-3xl mb-2">📦</p>
+          <h3 class="text-sm font-bold text-slate-900">{t.vendor.emptyTitle}</h3>
+          <p class="text-xs text-slate-500 mt-1 mb-4">{t.vendor.emptyDesc}</p>
+          <Button variant="primary" size="sm" href={localePath(lang, '/vendor/upload')}>{t.vendor.addProductBtn}</Button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <Modal id="edit-product-modal" title={t.vendor.editModalTitle} description={t.vendor.editModalDesc}>
+    <form id="edit-product-form" class="space-y-4">
+      <input type="hidden" id="edit-product-id" />
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">{t.vendor.editTitleLabel}</label>
+        <input type="text" id="edit-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-700 block mb-1">{t.vendor.editPriceLabel}</label>
+          <input type="number" id="edit-price" step="0.01" min="0.50" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-700 block mb-1">{t.vendor.editStockLabel}</label>
+          <input type="number" id="edit-stock" min="0" max="200" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-[#30a83c]" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-700 block mb-1">{t.vendor.editStatusLabel}</label>
+        <select id="edit-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]">
+          <option value="active">{t.vendor.statusActive}</option>
+          <option value="sold_out">{t.vendor.statusSoldOut}</option>
+          <option value="expired">{t.vendor.statusExpired}</option>
+        </select>
+      </div>
+    </form>
+    <div slot="footer" class="w-full flex items-center justify-end gap-2">
+      <Button variant="secondary" size="md" data-modal-close="edit-product-modal">{t.common.cancel}</Button>
+      <Button variant="primary" size="md" id="save-edit-product-btn">{t.common.save}</Button>
+    </div>
+  </Modal>
+
+  <script define:vars={{ lang, tVendor: t.vendor, tCommon: t.common }}>
+    window.__VDASH_LANG = lang;
+    window.__T_VDASH = tVendor;
+    window.__T_COMMON = tCommon;
+  </script>
+
+  <script>
+    import {
+      getSession,
+      getVendorInventory,
+      updateInventoryProduct,
+      deleteInventoryProduct,
+      markProductSoldOut,
+      restockProduct,
+      type InventoryProduct,
+      type ProductStatus,
+    } from '../../../lib/session';
+
+    const locale = (window as any).__VDASH_LANG || 'lt';
+    const tVendor = (window as any).__T_VDASH || {};
+    const tCommon = (window as any).__T_COMMON || {};
+
+    const session = getSession();
+    const vendorId = session.vendorId || 'v-01';
+    let currentFilter: 'all' | ProductStatus = 'all';
+
+    if (session.isLoggedIn && session.role === 'vendor') {
+      const nameEl = document.getElementById('vendor-name-display');
+      const emailEl = document.getElementById('vendor-email-display');
+      if (nameEl) nameEl.textContent = session.businessName || session.name;
+      if (emailEl) emailEl.textContent = `${session.city || 'Vilnius'} · ${session.email}`;
+    }
+
+    function formatEur(val: number) {
+      return new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' EUR';
+    }
+
+    function formatPortionsClient(n: number) {
+      if (locale === 'en') return n === 1 ? `${n} pc` : `${n} pcs`;
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} porcija`;
+      if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} porcijos`;
+      return `${n} porcijų`;
+    }
+
+    function getStatusBadge(status: ProductStatus) {
+      if (status === 'active') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#defde4] text-[#0e5b17] border border-[#bbf7d0]"><span class="w-1.5 h-1.5 rounded-full bg-[#30a83c]"></span>${tVendor.statusActive}</span>`;
+      }
+      if (status === 'sold_out') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#fff3ec] text-[#9a3412] border border-[#ffedd5]"><span class="w-1.5 h-1.5 rounded-full bg-[#fb6001]"></span>${tVendor.statusSoldOut}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>${tVendor.statusExpired}</span>`;
+    }
+
+    function renderDashboard() {
+      const items = getVendorInventory(vendorId);
+      const itemsListed = items.length;
+      const itemsSold = items.reduce((sum, item) => sum + (item.soldCount || 0), 0);
+      const revenue = items.reduce((sum, item) => sum + (item.soldCount || 0) * item.discountedPrice, 0);
+      const foodSavedKg = itemsSold * 0.85;
+
+      document.getElementById('kpi-items-listed')!.textContent = itemsListed.toString();
+      document.getElementById('kpi-items-sold')!.textContent = itemsSold.toString();
+      document.getElementById('kpi-revenue')!.textContent = formatEur(revenue);
+      document.getElementById('kpi-food-saved')!.textContent = `${new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(foodSavedKg)} kg`;
+
+      const filtered = currentFilter === 'all' ? items : items.filter((i) => i.status === currentFilter);
+      const tbody = document.getElementById('vendor-products-tbody');
+      const emptyEl = document.getElementById('vendor-empty-state');
+      if (!tbody || !emptyEl) return;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      tbody.innerHTML = filtered
+        .map((item) => {
+          const isSoldOutOrExpired = item.status !== 'active' || item.quantityLeft === 0;
+          return `
+            <tr class="hover:bg-slate-50/70 transition-colors">
+              <td class="py-4 px-4">
+                <div class="flex items-center gap-3">
+                  <img src="${item.photoUrl}" alt="${item.title}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0" />
+                  <div>
+                    <p class="font-bold text-slate-900 text-xs sm:text-sm line-clamp-1">${item.title}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${item.categoryLabel} · 🕒 ${item.pickupWindow}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="font-mono font-black text-slate-900 text-sm block">${formatEur(item.discountedPrice)}</span>
+                <span class="font-mono text-[11px] text-slate-400 line-through">${formatEur(item.originalPrice)} (-${item.discountPercent}%)</span>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="font-mono font-bold text-sm ${item.quantityLeft === 0 ? 'text-red-600' : 'text-slate-900'}">
+                  ${formatPortionsClient(item.quantityLeft)}
+                </span>
+                <span class="text-[10px] text-slate-400 block">${tVendor.soldLabel} ${item.soldCount || 0}</span>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">${getStatusBadge(item.status)}</td>
+              <td class="py-4 px-4 whitespace-nowrap text-right">
+                <div class="inline-flex items-center gap-1.5 justify-end">
+                  ${
+                    isSoldOutOrExpired
+                      ? `<button type="button" class="action-restock-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#defde4] hover:bg-[#bbf7d0] text-[#0e5b17] transition" data-id="${item.id}">${tVendor.restockBtn}</button>`
+                      : `<button type="button" class="action-soldout-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#fff3ec] hover:bg-[#ffe4d3] text-[#9a3412] transition" data-id="${item.id}">${tVendor.markSoldOutBtn}</button>`
+                  }
+                  <button type="button" class="action-edit-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-id="${item.id}">${tCommon.edit}</button>
+                  <button type="button" class="action-delete-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-700 transition" data-id="${item.id}">${tCommon.delete}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      attachRowListeners(items);
+    }
+
+    function attachRowListeners(items: InventoryProduct[]) {
+      document.querySelectorAll('.action-soldout-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
+          if (!id) return;
+          const updatedItem = markProductSoldOut(id);
+          renderDashboard();
+          (window as any).zaibasRefreshVendorNotifications?.();
+          if (updatedItem) {
+            const msg = locale === 'lt'
+              ? `Jūsų prekė „${updatedItem.title}“ išparduota`
+              : `Your product ${updatedItem.title} is sold out`;
+            (window as any).zaibasToast?.({ title: tVendor.soldOutAlertTitle, message: msg, type: 'warning', duration: 4500 });
+          }
+        });
+      });
+
+      document.querySelectorAll('.action-restock-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
+          if (!id) return;
+          restockProduct(id, 5);
+          renderDashboard();
+          (window as any).zaibasToast?.({ title: tVendor.restockToastTitle, message: tVendor.restockToastMsg, type: 'success' });
+        });
+      });
+
+      document.querySelectorAll('.action-edit-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
+          const product = items.find((i) => i.id === id);
+          if (!product) return;
+
+          (document.getElementById('edit-product-id') as HTMLInputElement).value = product.id;
+          (document.getElementById('edit-title') as HTMLInputElement).value = product.title;
+          (document.getElementById('edit-price') as HTMLInputElement).value = product.discountedPrice.toFixed(2);
+          (document.getElementById('edit-stock') as HTMLInputElement).value = product.quantityLeft.toString();
+          (document.getElementById('edit-status') as HTMLSelectElement).value = product.status;
+
+          (document.getElementById('edit-product-modal') as HTMLDialogElement | null)?.showModal();
+        });
+      });
+
+      document.querySelectorAll('.action-delete-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
+          if (!id) return;
+          deleteInventoryProduct(id);
+          renderDashboard();
+          (window as any).zaibasToast?.({ title: tVendor.deletedToastTitle, message: tVendor.deletedToastMsg, type: 'info' });
+        });
+      });
+    }
+
+    document.getElementById('save-edit-product-btn')?.addEventListener('click', () => {
+      const id = (document.getElementById('edit-product-id') as HTMLInputElement).value;
+      const title = (document.getElementById('edit-title') as HTMLInputElement).value.trim();
+      const price = parseFloat((document.getElementById('edit-price') as HTMLInputElement).value);
+      const stock = parseInt((document.getElementById('edit-stock') as HTMLInputElement).value, 10);
+      const status = (document.getElementById('edit-status') as HTMLSelectElement).value as ProductStatus;
+
+      if (!title || isNaN(price) || isNaN(stock)) return;
+      const finalStock = status === 'sold_out' ? 0 : stock;
+      updateInventoryProduct(id, {
+        title,
+        discountedPrice: price,
+        quantityLeft: finalStock,
+        status: finalStock === 0 && status === 'active' ? 'sold_out' : status,
+      });
+
+      (document.getElementById('edit-product-modal') as HTMLDialogElement | null)?.close();
+      renderDashboard();
+      (window as any).zaibasToast?.({ title: tVendor.savedToastTitle, message: tVendor.savedToastMsg, type: 'success' });
+    });
+
+    document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.status-filter-btn').forEach((b) => {
+          b.classList.remove('bg-slate-900', 'text-white');
+          b.classList.add('text-slate-600');
+        });
+        const target = e.currentTarget as HTMLElement;
+        target.classList.add('bg-slate-900', 'text-white');
+        target.classList.remove('text-slate-600');
+        currentFilter = (target.getAttribute('data-status') || 'all') as 'all' | ProductStatus;
+        renderDashboard();
+      });
+    });
+
+    renderDashboard();
+  </script>
+</VendorLayout>

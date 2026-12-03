@@ -1,0 +1,21 @@
+---
+interface Props {
+  targetPath: string;
+}
+const { targetPath } = Astro.props;
+---
+<!doctype html>
+<html lang="lt">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content={`0;url=${targetPath}`} />
+    <link rel="canonical" href={targetPath} />
+    <title>Zaibas — Redirecting...</title>
+    <script is:inline define:vars={{ targetPath }}>
+      window.location.replace(targetPath + window.location.search + window.location.hash);
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to <a href={targetPath}>{targetPath}</a>...</p>
+  </body>
+</html>

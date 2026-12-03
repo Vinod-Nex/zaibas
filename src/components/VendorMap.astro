@@ -1,0 +1,368 @@
+---
+import { VENDORS, PRODUCTS } from '../data/mock';
+import { getTranslations, normalizeLocale, type Locale } from '../i18n/utils';
+
+interface Props {
+  locale?: Locale;
+}
+
+const activeLocale: Locale = normalizeLocale(
+  Astro.props.locale || Astro.params.lang || Astro.currentLocale || 'lt'
+);
+const t = getTranslations(activeLocale);
+
+const vendorItemCounts = VENDORS.reduce((acc, v) => {
+  acc[v.id] = PRODUCTS.filter(p => p.vendorId === v.id).length;
+  return acc;
+}, {} as Record<string, number>);
+---
+
+<!-- Leaflet Stylesheet (CDN, client-only) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+<div class="w-full flex flex-col lg:flex-row gap-6 items-start">
+  
+  <!-- Left/Side Panel: Top 3 Closest Vendors -->
+  <div class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+    
+    <!-- Header card -->
+    <div class="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#30a83c]">
+          📍 {t.food.mapLocationLabel}
+        </span>
+        <button
+          type="button"
+          id="re-locate-user-btn"
+          class="text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
+        >
+          <span>🎯</span>
+          <span>{t.food.mapMyLocation}</span>
+        </button>
+      </div>
+
+      <h3 class="text-base font-black text-slate-950">
+        {t.food.mapTop3Title}
+      </h3>
+      <p class="text-[11px] text-slate-500 mt-0.5" id="user-location-status">
+        {t.food.mapDefaultCenter}
+      </p>
+    </div>
+
+    <!-- Closest Vendors List Container -->
+    <div id="closest-vendors-container" class="flex flex-col gap-3">
+      <div class="p-4 rounded-2xl bg-white border border-slate-200 animate-pulse text-xs text-slate-400">
+        ...
+      </div>
+    </div>
+
+    <!-- Quick Map Tips -->
+    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-[11px] text-slate-500 space-y-1">
+      <p class="font-bold text-slate-700">{t.food.mapTipsTitle}</p>
+      <p>{t.food.mapTip1}</p>
+      <p>{t.food.mapTip2}</p>
+    </div>
+
+  </div>
+
+  <!-- Right: Leaflet Map Container -->
+  <div class="w-full flex-1 relative rounded-3xl border border-slate-200 overflow-hidden shadow-sm bg-slate-100 min-h-[480px] sm:min-h-[540px]">
+    <div id="zaibas-leaflet-map" class="w-full h-full min-h-[480px] sm:min-h-[540px] z-10"></div>
+    
+    <!-- Map watermark / info pill -->
+    <div class="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-xs px-3.5 py-2 rounded-xl border border-slate-200/80 shadow-md text-xs flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#30a83c] animate-pulse"></span>
+      <span class="font-bold text-slate-800">{t.food.mapRadar}</span>
+      <span class="text-slate-500">{t.food.mapActivePartners}</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- Leaflet JavaScript library loaded safely via script is:inline -->
+<script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<!-- Client Map Logic -->
+<script define:vars={{ VENDORS, vendorItemCounts, tFood: t.food, activeLocale }}>
+  if (typeof window !== 'undefined') {
+    let map = null;
+    let userMarker = null;
+    const vendorMarkers = {};
+    
+    const DEFAULT_COORDS = { lat: 54.6872, lng: 25.2797 };
+    let currentUserCoords = { ...DEFAULT_COORDS };
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function formatKm(km) {
+      if (km < 1) {
+        return `${Math.round(km * 1000)} m`;
+      }
+      return `${km.toFixed(1)} km`;
+    }
+
+    function formatBundleCount(count) {
+      if (activeLocale === 'en') {
+        return count === 1 ? `${count} bundle` : `${count} bundles`;
+      }
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} krepšelis`;
+      if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${count} krepšeliai`;
+      return `${count} krepšelių`;
+    }
+
+    function updateClosestVendorsPanel(userCoords) {
+      const vendorsWithDist = VENDORS.map((v) => ({
+        ...v,
+        distance: calculateDistance(
+          userCoords.lat,
+          userCoords.lng,
+          v.coords.lat,
+          v.coords.lng
+        ),
+        itemCount: vendorItemCounts[v.id] || 0,
+      }));
+
+      vendorsWithDist.sort((a, b) => a.distance - b.distance);
+
+      const top3 = vendorsWithDist.slice(0, 3);
+      const container = document.getElementById('closest-vendors-container');
+      if (!container) return;
+
+      container.innerHTML = top3
+        .map(
+          (v, idx) => `
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs transition-all flex flex-col justify-between gap-3 group">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#defde4] text-[#0e5b17] flex items-center justify-center font-bold text-xs shrink-0">
+                #${idx + 1}
+              </span>
+              <div>
+                <h4 class="text-xs font-bold text-slate-900 group-hover:text-[#30a83c] transition-colors line-clamp-1">
+                  ${v.name}
+                </h4>
+                <p class="text-[10px] text-slate-400 mt-0.5 line-clamp-1">${v.address}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-black text-[#30a83c] font-mono shrink-0">
+              ${formatKm(v.distance)}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+            <span class="text-slate-500 font-medium">
+              🎁 <strong>${formatBundleCount(v.itemCount)}</strong>
+            </span>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="locate-vendor-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition"
+                data-id="${v.id}"
+                data-lat="${v.coords.lat}"
+                data-lng="${v.coords.lng}"
+              >
+                ${tFood.mapLocate}
+              </button>
+              <button
+                type="button"
+                class="view-vendor-items-btn px-2 py-1 rounded-lg bg-[#30a83c] hover:bg-[#197e25] text-white font-bold text-[10px] transition shadow-2xs"
+                data-vendor-name="${v.name}"
+              >
+                ${tFood.mapShowItems}
+              </button>
+            </div>
+          </div>
+        </div>
+      `
+        )
+        .join('');
+
+      container.querySelectorAll('.locate-vendor-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const lat = parseFloat(e.currentTarget.getAttribute('data-lat'));
+          const lng = parseFloat(e.currentTarget.getAttribute('data-lng'));
+          const id = e.currentTarget.getAttribute('data-id');
+          if (map && lat && lng) {
+            map.flyTo([lat, lng], 15, { duration: 1.2 });
+            vendorMarkers[id]?.openPopup();
+          }
+        });
+      });
+
+      container.querySelectorAll('.view-vendor-items-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const vendorName = e.currentTarget.getAttribute('data-vendor-name');
+          filterByVendor(vendorName);
+        });
+      });
+    }
+
+    function filterByVendor(vendorName) {
+      const searchInput = document.getElementById('food-search-input');
+      if (searchInput) {
+        searchInput.value = vendorName;
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      const listTab = document.getElementById('view-mode-list-btn');
+      listTab?.click();
+
+      window.zaibasToast({
+        title: tFood.mapFilteringToastTitle,
+        message: `${vendorName} — ${tFood.mapFilteringToastMsg}`,
+        type: 'info',
+      });
+    }
+
+    window.zaibasFilterByVendor = filterByVendor;
+
+    function initMap() {
+      if (typeof L === 'undefined') {
+        setTimeout(initMap, 100);
+        return;
+      }
+
+      const mapContainer = document.getElementById('zaibas-leaflet-map');
+      if (!mapContainer || map) return;
+
+      map = L.map('zaibas-leaflet-map', {
+        zoomControl: true,
+        scrollWheelZoom: true,
+      }).setView([DEFAULT_COORDS.lat, DEFAULT_COORDS.lng], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+
+      const createVendorIcon = (logo) =>
+        L.divIcon({
+          className: 'custom-vendor-pin',
+          html: `
+            <div style="background-color: #30a83c; color: white; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 12px rgba(48,168,60,0.4); border: 2.5px solid white;">
+              ${logo}
+            </div>
+          `,
+          iconSize: [38, 38],
+          iconAnchor: [19, 19],
+          popupAnchor: [0, -20],
+        });
+
+      VENDORS.forEach((vendor) => {
+        const count = vendorItemCounts[vendor.id] || 0;
+        const marker = L.marker([vendor.coords.lat, vendor.coords.lng], {
+          icon: createVendorIcon(vendor.logo),
+          title: vendor.name,
+        }).addTo(map);
+
+        const popupContent = `
+          <div style="font-family: system-ui, sans-serif; padding: 2px; min-width: 190px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+              <span style="font-size: 20px;">${vendor.logo}</span>
+              <div>
+                <h4 style="margin: 0; font-size: 13px; font-weight: 800; color: #0f172a;">${vendor.name}</h4>
+                <p style="margin: 0; font-size: 10px; color: #64748b;">${vendor.address}, ${vendor.city}</p>
+              </div>
+            </div>
+            <div style="margin: 8px 0; padding: 6px 8px; background: #defde4; border-radius: 8px; font-size: 11px; font-weight: 700; color: #0e5b17;">
+              ⚡️ ${formatBundleCount(count)}
+            </div>
+            <button
+              onclick="window.zaibasFilterByVendor('${vendor.name}')"
+              style="width: 100%; cursor: pointer; background: #30a83c; color: white; border: none; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;"
+            >
+              ${tFood.mapPopupViewItems}
+            </button>
+          </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        vendorMarkers[vendor.id] = marker;
+      });
+
+      detectUserLocation();
+    }
+
+    function detectUserLocation() {
+      const statusEl = document.getElementById('user-location-status');
+
+      if (!navigator.geolocation) {
+        if (statusEl) statusEl.textContent = tFood.mapDenied;
+        updateClosestVendorsPanel(DEFAULT_COORDS);
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = tFood.mapDetecting;
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          currentUserCoords = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          };
+
+          if (statusEl) statusEl.textContent = tFood.mapDetected;
+
+          const userIcon = L.divIcon({
+            className: 'custom-user-pin',
+            html: `
+              <div style="position: relative; width: 22px; height: 22px;">
+                <div style="position: relative; width: 22px; height: 22px; border-radius: 9999px; background: #2563eb; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>
+              </div>
+            `,
+            iconSize: [22, 22],
+            iconAnchor: [11, 11],
+          });
+
+          if (userMarker) {
+            userMarker.setLatLng([currentUserCoords.lat, currentUserCoords.lng]);
+          } else if (map) {
+            userMarker = L.marker([currentUserCoords.lat, currentUserCoords.lng], { icon: userIcon }).addTo(map);
+          }
+
+          if (map) {
+            map.flyTo([currentUserCoords.lat, currentUserCoords.lng], 13, { duration: 1.2 });
+          }
+
+          updateClosestVendorsPanel(currentUserCoords);
+        },
+        () => {
+          if (statusEl) statusEl.textContent = tFood.mapDenied;
+          currentUserCoords = { ...DEFAULT_COORDS };
+          updateClosestVendorsPanel(DEFAULT_COORDS);
+        },
+        { timeout: 7000, enableHighAccuracy: true }
+      );
+    }
+
+    document.getElementById('re-locate-user-btn')?.addEventListener('click', detectUserLocation);
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initMap);
+    } else {
+      initMap();
+    }
+
+    window.zaibasInitMap = () => {
+      initMap();
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 150);
+    };
+  }
+</script>

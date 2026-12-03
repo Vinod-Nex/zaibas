@@ -1,0 +1,79 @@
+---
+// ReserveModal.astro
+---
+<div id="reservation-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
+  <div class="relative w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-700 shadow-2xl p-6 text-zinc-100 overflow-hidden">
+    <!-- Close button -->
+    <button id="close-modal-btn" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-lg p-1.5 rounded-lg hover:bg-zinc-800 transition">
+      ✕
+    </button>
+
+    <!-- Modal Content: Step 1 Checkout -->
+    <div id="modal-step-checkout">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-xs uppercase font-bold text-amber-400 tracking-wider">⚡️ Greita Rezervacija</span>
+      </div>
+      <h3 id="modal-item-title" class="text-xl font-bold text-white">Rytinių kruasanų rinkinys</h3>
+      <p id="modal-vendor-address" class="text-xs text-zinc-400 mt-0.5">Senamiesčio Kepyklėlė · Pilies g. 14, Vilnius</p>
+
+      <!-- Pricing Summary -->
+      <div class="mt-5 p-4 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2.5">
+        <div class="flex justify-between text-xs text-zinc-400">
+          <span>Pradinė vertė:</span>
+          <span id="modal-original-price" class="line-through font-mono">14.50 €</span>
+        </div>
+        <div class="flex justify-between text-xs text-amber-400 font-semibold">
+          <span>Žaibas nuolaida:</span>
+          <span id="modal-discount-tag" class="font-mono">-70%</span>
+        </div>
+        <div class="flex justify-between text-xs text-emerald-400 font-semibold">
+          <span>Jūsų sutaupymas:</span>
+          <span id="modal-savings" class="font-mono">+10.15 €</span>
+        </div>
+        <div class="pt-2.5 border-t border-zinc-800 flex justify-between items-baseline">
+          <span class="text-sm font-bold text-white">Mokėti dabar (EUR):</span>
+          <span id="modal-current-price" class="text-2xl font-extrabold text-emerald-400 font-mono">4.35 €</span>
+        </div>
+      </div>
+
+      <!-- Pickup Instructions -->
+      <div class="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 flex items-center gap-2.5">
+        <span class="text-base">🕒</span>
+        <span>Atsiėmimo laikas šiandien: <strong id="modal-pickup-window">18:00 - 19:30</strong></span>
+      </div>
+
+      <!-- Payment Actions -->
+      <div class="mt-6 space-y-2">
+        <button id="pay-confirm-btn" class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors shadow-lg shadow-amber-500/20 active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>💳</span>
+          <span>Apmokėti ir patvirtinti rezervaciją (Apple/Google Pay)</span>
+        </button>
+        <p class="text-[11px] text-center text-zinc-500">Mokėjimas saugus. Rezervacija galioja iki atsiėmimo lango pabaigos.</p>
+      </div>
+    </div>
+
+    <!-- Modal Content: Step 2 Success -->
+    <div id="modal-step-success" class="hidden text-center py-4">
+      <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto text-3xl shadow-inner mb-4">
+        ⚡️
+      </div>
+      <h3 class="text-2xl font-extrabold text-white">Rezervacija patvirtinta!</h3>
+      <p class="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
+        Ačiū, kad gelbėjate maistą nuo išmetimo! Pateikite šį kodą atvykę į vietą:
+      </p>
+
+      <!-- Pickup Pass / Code -->
+      <div class="mt-5 p-4 rounded-2xl bg-zinc-950 border border-zinc-800 inline-block px-8">
+        <p class="text-[10px] uppercase font-mono tracking-widest text-zinc-500">Atsiėmimo kodas</p>
+        <p id="pickup-code-val" class="text-3xl font-black font-mono text-amber-400 tracking-wider mt-1">ZBS-8429</p>
+        <p class="text-[11px] text-emerald-400 mt-1">✓ Apmokėta (EUR)</p>
+      </div>
+
+      <div class="mt-6">
+        <button id="success-close-btn" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 transition">
+          Grįžti į prekyvietę
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,116 @@
+---
+import { MOCK_IOT_CONTAINERS } from '../data/mockData';
+---
+
+<section id="iot-dashboard" class="py-14 border-t border-zinc-800/80 bg-zinc-950">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-zinc-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold mb-2">
+          📡 IoT Komunalinis Modulis
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight text-white flex items-center gap-3">
+          Išmaniųjų Atliekų Konteinerių Telemetrija
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-mono border border-zinc-700">Live IoT Fleet</span>
+        </h2>
+        <p class="text-sm text-zinc-400 mt-1 max-w-2xl">
+          Skirtas atliekų tvarkymo įmonėms: realaus laiko tūrio ultragarsiniai jutikliai, temperatūros ir metano koncentracijos stebėsena.
+        </p>
+      </div>
+
+      <!-- Action: Dispatch Optimized Route -->
+      <button 
+        id="dispatch-all-trucks-btn"
+        class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all shadow-lg shadow-emerald-500/10 flex items-center gap-2 shrink-0 self-start md:self-end"
+      >
+        <span>🚛</span>
+        <span>Aktyvuoti optimizuotą šiukšliavežių maršrutą</span>
+      </button>
+    </div>
+
+    <!-- Alert Banner for Critical Containers -->
+    <div id="iot-alert-banner" class="mt-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">⚠️</span>
+        <div>
+          <p class="text-xs font-bold text-red-200">
+            Dėmesio: 2 konteineriai viršijo 85% talpą (Gedimino pr. #1 & Laisvės al. #45)
+          </p>
+          <p class="text-[11px] text-red-400 mt-0.5">
+            Automatinė optimizavimo sistema rekomenduoja skubų išvežimą siekiant išvengti perpildymo.
+          </p>
+        </div>
+      </div>
+      <span class="text-xs font-mono font-bold px-2.5 py-1 rounded bg-red-900/60 text-red-200 border border-red-700/60 shrink-0">
+        Prioritetas: AUKŠTAS
+      </span>
+    </div>
+
+    <!-- Telemetry Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+      {MOCK_IOT_CONTAINERS.map((bin) => {
+        const isCritical = bin.fillPercentage >= 85;
+        const isWarning = bin.fillPercentage >= 70 && bin.fillPercentage < 85;
+        const colorClass = isCritical ? 'text-red-400' : isWarning ? 'text-amber-400' : 'text-emerald-400';
+        const barColorClass = isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500';
+
+        return (
+          <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-5 flex flex-col justify-between hover:border-zinc-700 transition-colors">
+            <div>
+              <!-- Top Info -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-mono font-bold text-zinc-500 uppercase">{bin.id}</span>
+                  <h3 class="text-sm font-bold text-white mt-0.5">{bin.name}</h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">{bin.address}</p>
+                </div>
+                <span class={`text-xs font-mono font-extrabold px-2 py-0.5 rounded-full ${isCritical ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-zinc-800 text-zinc-300'}`}>
+                  {bin.type}
+                </span>
+              </div>
+
+              <!-- Fill Level Gauge -->
+              <div class="mt-5">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="text-zinc-400 font-medium">Užpildymo lygis</span>
+                  <span class={`font-mono font-extrabold ${colorClass}`}>{bin.fillPercentage}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                  <div class={`h-full rounded-full transition-all duration-500 ${barColorClass}`} style={`width: ${bin.fillPercentage}%`}></div>
+                </div>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-zinc-800/60 text-center">
+                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/50">
+                  <span class="text-[10px] text-zinc-500 block">Temp.</span>
+                  <span class="text-xs font-bold text-zinc-200 font-mono">{bin.temperatureC}°C</span>
+                </div>
+                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/50">
+                  <span class="text-[10px] text-zinc-500 block">Baterija</span>
+                  <span class="text-xs font-bold text-zinc-200 font-mono">{bin.batteryPercentage}%</span>
+                </div>
+                <div class="bg-zinc-950/60 p-2 rounded-lg border border-zinc-800/50">
+                  <span class="text-[10px] text-zinc-500 block">Metanas</span>
+                  <span class="text-xs font-bold text-zinc-200 font-mono">{bin.methanePpm} ppm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer Action -->
+            <div class="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between">
+              <span class="text-[10px] text-zinc-500">Atnaujinta: {bin.lastUpdated}</span>
+              <button 
+                class="dispatch-single-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition"
+                onclick={`alert('Šiukšliavežis išsiųstas į ${bin.address}!')`}
+              >
+                Ištuštinti 🚛
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,56 @@
+---
+interface Props {
+  variant?: 'primary' | 'accent' | 'secondary' | 'outline' | 'ghost' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  type?: 'button' | 'submit' | 'reset';
+  href?: string;
+  disabled?: boolean;
+  class?: string;
+  id?: string;
+  fullWidth?: boolean;
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  href,
+  disabled = false,
+  class: className = '',
+  id,
+  fullWidth = false,
+  ...rest
+} = Astro.props;
+
+const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all duration-200 select-none focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]';
+
+const sizeStyles = {
+  sm: 'text-xs px-3 py-1.5 rounded-lg gap-1.5 min-h-[32px]',
+  md: 'text-sm px-4 py-2.5 rounded-xl gap-2 min-h-[42px]',
+  lg: 'text-base px-6 py-3.5 rounded-xl gap-2.5 min-h-[50px]',
+};
+
+const variantStyles = {
+  primary: 'bg-[#30a83c] hover:bg-[#197e25] text-white shadow-sm hover:shadow focus:ring-[#30a83c]',
+  accent: 'bg-[#fb6001] hover:bg-[#e05300] text-white shadow-sm hover:shadow focus:ring-[#fb6001]',
+  secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 focus:ring-slate-300',
+  outline: 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 focus:ring-slate-200 shadow-xs',
+  ghost: 'bg-transparent hover:bg-slate-100 text-slate-700 hover:text-slate-900 focus:ring-slate-200',
+  danger: 'bg-[#ce1736] hover:bg-[#b0132d] text-white shadow-sm focus:ring-[#ce1736]',
+};
+
+const widthStyle = fullWidth ? 'w-full' : '';
+const combinedClasses = `${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${widthStyle} ${className}`.trim();
+---
+
+{
+  href ? (
+    <a href={href} class={combinedClasses} id={id} {...rest}>
+      <slot />
+    </a>
+  ) : (
+    <button type={type} class={combinedClasses} id={id} disabled={disabled} {...rest}>
+      <slot />
+    </button>
+  )
+}

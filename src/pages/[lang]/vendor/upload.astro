@@ -1,0 +1,591 @@
+---
+import VendorLayout from '../../../layouts/VendorLayout.astro';
+import Button from '../../../components/Button.astro';
+import Card from '../../../components/Card.astro';
+import Badge from '../../../components/Badge.astro';
+import Input from '../../../components/Input.astro';
+import {
+  getTranslations,
+  normalizeLocale,
+  formatEurPrice,
+  localePath,
+  type Locale,
+} from '../../../i18n/utils';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'lt' } }, { params: { lang: 'en' } }];
+}
+
+const lang: Locale = normalizeLocale(Astro.params.lang);
+const t = getTranslations(lang);
+
+const SAMPLE_PHOTOS = [
+  { label: lang === 'en' ? '🥐 Pastries' : '🥐 Kepiniai', url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=80' },
+  { label: lang === 'en' ? '🍕 Pizza' : '🍕 Pica', url: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=700&q=80' },
+  { label: lang === 'en' ? '🥗 Salads' : '🥗 Salotos', url: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=80' },
+  { label: lang === 'en' ? '🍓 Fruit' : '🍓 Vaisiai', url: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=80' },
+];
+
+const ALLERGENS =
+  lang === 'en'
+    ? [
+        { id: 'gluten', label: 'Gluten (wheat)' },
+        { id: 'dairy', label: 'Milk / lactose' },
+        { id: 'eggs', label: 'Eggs' },
+        { id: 'nuts', label: 'Nuts' },
+        { id: 'soy', label: 'Soy' },
+        { id: 'fish', label: 'Fish / seafood' },
+        { id: 'none', label: 'Allergen-free' },
+      ]
+    : [
+        { id: 'gluten', label: 'Glitimas (kviečiai)' },
+        { id: 'dairy', label: 'Pienas / laktozė' },
+        { id: 'eggs', label: 'Kiaušiniai' },
+        { id: 'nuts', label: 'Riešutai' },
+        { id: 'soy', label: 'Soja' },
+        { id: 'fish', label: 'Žuvis / jūros gėrybės' },
+        { id: 'none', label: 'Be alergenų' },
+      ];
+---
+
+<VendorLayout title={t.vendor.uploadPageTitle} description={t.meta.defaultDesc} activeTab="upload" locale={lang}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div>
+        <div class="flex items-center gap-2">
+          <a href={localePath(lang, '/vendor/dashboard')} class="text-xs font-bold text-slate-500 hover:text-slate-900 transition flex items-center gap-1">
+            {t.vendor.uploadBack}
+          </a>
+          <span class="text-slate-300">/</span>
+          <Badge variant="primary" size="xs">{t.vendor.uploadBreadcrumb}</Badge>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight mt-2">
+          {t.vendor.uploadHeading}
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">{t.vendor.uploadSub}</p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="upload-vendor-badge" class="text-xs font-bold text-[#0e5b17] bg-[#defde4] border border-[#bbf7d0] px-3 py-1.5 rounded-xl">
+          🏪 Senamiesčio Kepyklėlė
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mt-8">
+      
+      <!-- LEFT COLUMN: Form -->
+      <form id="vendor-upload-form" class="lg:col-span-7 space-y-6" novalidate>
+        
+        <Card class="p-6 space-y-4" hoverable={false}>
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span>📸</span>
+              <span>{t.vendor.photoLabel}</span>
+              <span class="text-red-500 text-xs">*</span>
+            </label>
+            <span class="text-[11px] text-slate-400">{t.vendor.photoLimit}</span>
+          </div>
+
+          <div
+            id="photo-dropzone"
+            class="relative group border-2 border-dashed border-slate-300 hover:border-[#30a83c] rounded-2xl p-6 text-center bg-slate-50/70 hover:bg-[#defde4]/20 transition-all cursor-pointer overflow-hidden"
+          >
+            <input type="file" id="photo-file-input" accept="image/*" capture="environment" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" />
+
+            <div id="dropzone-placeholder" class="space-y-2 relative z-10 pointer-events-none">
+              <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-2xl mx-auto">📷</div>
+              <p class="text-xs font-bold text-slate-800">
+                {t.vendor.dropPrompt} <span class="text-[#30a83c] underline">{t.vendor.dropAction}</span>
+              </p>
+              <p class="text-[11px] text-slate-400">{t.vendor.dropMobileHint}</p>
+            </div>
+
+            <div id="dropzone-preview-wrapper" class="hidden relative z-10 flex flex-col items-center gap-3">
+              <img id="dropzone-preview-img" src="" alt="" class="h-40 w-full object-cover rounded-xl border border-slate-200 shadow-xs" />
+              <span class="text-[11px] font-bold text-[#0e5b17] bg-[#defde4] px-2.5 py-1 rounded-full">{t.vendor.photoReady}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap pt-1">
+            <span class="text-[11px] font-semibold text-slate-400">{t.vendor.samplePresets}</span>
+            {SAMPLE_PHOTOS.map((sample) => (
+              <button type="button" class="sample-photo-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition" data-url={sample.url}>
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        <Card class="p-6 space-y-4" hoverable={false}>
+          <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">{t.vendor.basicInfoHeading}</h2>
+
+          <Input
+            label={t.vendor.titleLabel}
+            id="upload-title"
+            name="title"
+            type="text"
+            placeholder={t.vendor.titlePlaceholder}
+            required={true}
+            requiredLabel={t.common.required}
+          />
+          <p id="err-title" class="text-xs text-red-600 font-medium hidden -mt-2"></p>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="upload-category" class="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <span>{t.vendor.categoryLabel}</span>
+              <span class="text-red-500 text-[11px]">{t.common.required}</span>
+            </label>
+            <select id="upload-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]">
+              <option value="bakery">{t.food.catBakery}</option>
+              <option value="meals">{t.food.catMeals}</option>
+              <option value="grocery">{t.food.catGrocery}</option>
+              <option value="dairy">{t.food.catDairy}</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="upload-description" class="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <span>{t.vendor.descLabel}</span>
+              <span class="text-red-500 text-[11px]">{t.common.required}</span>
+            </label>
+            <textarea
+              id="upload-description"
+              rows="3"
+              placeholder={t.vendor.descPlaceholder}
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:border-[#30a83c]"
+            ></textarea>
+            <p id="err-description" class="text-xs text-red-600 font-medium hidden"></p>
+          </div>
+        </Card>
+
+        <Card class="p-6 space-y-4" hoverable={false}>
+          <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">{t.vendor.timingHeading}</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-expiry-date" class="text-xs font-semibold text-slate-700">{t.vendor.expiryDate}</label>
+              <input type="date" id="upload-expiry-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-expiry-time" class="text-xs font-semibold text-slate-700">{t.vendor.expiryTime}</label>
+              <input type="time" id="upload-expiry-time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-pickup-start" class="text-xs font-semibold text-slate-700">{t.vendor.pickupStart}</label>
+              <input type="time" id="upload-pickup-start" value="18:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-pickup-end" class="text-xs font-semibold text-slate-700">{t.vendor.pickupEnd}</label>
+              <input type="time" id="upload-pickup-end" value="20:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-quantity" class="text-xs font-semibold text-slate-700">{t.vendor.quantityLabel}</label>
+              <input type="number" id="upload-quantity" min="1" max="100" value="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+            </div>
+          </div>
+          <p id="err-time" class="text-xs text-red-600 font-medium hidden"></p>
+        </Card>
+
+        <Card class="p-6 space-y-5" hoverable={false}>
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100 flex-wrap gap-2">
+            <h2 class="text-sm font-bold text-slate-900">{t.vendor.pricingHeading}</h2>
+            <button type="button" id="suggest-discount-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#fff3ec] hover:bg-[#ffe4d3] text-[#9a3412] border border-[#ffedd5] transition">
+              <span>✨</span>
+              <span>{t.vendor.suggestDiscountBtn}</span>
+            </button>
+          </div>
+
+          <div id="discount-suggestion-hint" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
+            <span>💡</span>
+            <span id="discount-suggestion-text"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="flex flex-col gap-1.5">
+              <label for="upload-original-price" class="text-xs font-semibold text-slate-700">
+                {t.vendor.originalPriceLabel} <span class="text-red-500">*</span>
+              </label>
+              <div class="relative flex items-center">
+                <input type="number" id="upload-original-price" step="0.10" min="1.00" value="12.00" class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 text-base font-mono font-bold text-slate-900 bg-white focus:outline-none focus:border-[#30a83c]" />
+                <span class="absolute right-3.5 text-sm font-bold text-slate-400">€</span>
+              </div>
+              <p id="err-price" class="text-xs text-red-600 font-medium hidden"></p>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-[#defde4]/50 border border-[#bbf7d0] flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#0e5b17] block">{t.vendor.finalPriceBuyer}</span>
+                <span id="calc-discounted-price" class="text-2xl font-black text-[#30a83c] font-mono">{formatEurPrice(4.80, true)}</span>
+              </div>
+              <Badge variant="discount" size="md" id="calc-discount-badge">-60%</Badge>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-semibold text-slate-700">{t.vendor.discountSliderLabel}</span>
+              <span id="slider-percent-label" class="font-mono font-black text-[#fb6001] text-base">60%</span>
+            </div>
+            <input type="range" id="upload-discount-slider" min="10" max="85" step="5" value="60" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#fb6001]" />
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-1.5">
+              <span>10%</span><span>30%</span><span>50% ({t.vendor.recommended})</span><span>70%</span><span>85%</span>
+            </div>
+          </div>
+        </Card>
+
+        <Card class="p-6 space-y-4" hoverable={false}>
+          <h2 class="text-sm font-bold text-slate-900 pb-2 border-b border-slate-100">{t.vendor.allergensHeading}</h2>
+          <p class="text-xs text-slate-500 -mt-2">{t.vendor.allergensSub}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="allergens-checklist">
+            {ALLERGENS.map((allergen) => (
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition select-none">
+                <input type="checkbox" name="allergens" value={allergen.label} checked={allergen.id === 'gluten' || allergen.id === 'dairy'} class="allergen-checkbox w-4 h-4 rounded text-[#30a83c]" />
+                <span class="text-xs font-medium text-slate-800">{allergen.label}</span>
+              </label>
+            ))}
+          </div>
+        </Card>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 pt-2">
+          <Button type="submit" variant="primary" size="lg" fullWidth={true} id="publish-product-btn">
+            <span>{t.vendor.publishBtn}</span>
+          </Button>
+        </div>
+      </form>
+
+      <!-- RIGHT COLUMN: Live Preview -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#30a83c] animate-pulse"></span>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">{t.vendor.livePreviewHeading}</h3>
+          </div>
+          <span class="text-[10px] font-semibold text-slate-400">{t.vendor.livePreviewSub}</span>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-lg overflow-hidden flex flex-col justify-between">
+          <div class="relative h-52 w-full overflow-hidden bg-slate-100">
+            <img id="prev-image" src={SAMPLE_PHOTOS[0].url} alt="" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            <div id="prev-discount-pill" class="absolute top-3 right-3 bg-[#fb6001] text-white text-xs font-black px-2.5 py-1 rounded-full shadow-md font-mono">-60%</div>
+            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+              <span id="prev-qty-badge" class="bg-white/95 text-slate-900 text-[11px] font-bold px-2 py-0.5 rounded-lg shadow-xs">4</span>
+              <span class="bg-slate-900/80 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg">📍 0.5 km</span>
+            </div>
+            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+              <span id="prev-vendor-name" class="text-xs font-bold drop-shadow-sm truncate pr-2">Senamiesčio Kepyklėlė</span>
+              <span id="prev-vendor-city" class="text-[11px] opacity-90 drop-shadow-sm font-medium shrink-0">Vilnius</span>
+            </div>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span id="prev-category-label" class="text-[10px] font-bold uppercase tracking-wider text-slate-400"></span>
+                <span id="prev-expiry-label" class="text-xs font-semibold text-red-600 flex items-center gap-1"></span>
+              </div>
+              <h4 id="prev-title" class="text-base font-bold text-slate-900 line-clamp-2 leading-snug">{t.vendor.titlePlaceholder}</h4>
+              <p id="prev-description" class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">{t.vendor.descPlaceholder}</p>
+              <div id="prev-allergens" class="flex items-center gap-1 mt-3 flex-wrap"></div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span>{t.common.pickup}:</span>
+                <strong id="prev-pickup-window" class="text-slate-800 font-semibold">18:00 - 20:00</strong>
+              </div>
+              <div class="flex items-center justify-between items-baseline">
+                <div class="flex items-baseline gap-2">
+                  <span id="prev-final-price" class="text-xl font-black text-slate-950 font-mono">{formatEurPrice(4.80, true)}</span>
+                  <span id="prev-original-price" class="text-xs text-slate-400 line-through font-mono">{formatEurPrice(12.00, true)}</span>
+                </div>
+                <span class="text-xs font-bold text-[#30a83c]">{t.food.viewDetails}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 leading-relaxed">
+          <p class="font-bold text-slate-700 mb-1">{t.vendor.suggestHelperTitle}</p>
+          <p>{t.vendor.suggestHelperDesc}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script define:vars={{ lang, tVendor: t.vendor, tCommon: t.common }}>
+    window.__UPLOAD_LANG = lang;
+    window.__T_UPLOAD = tVendor;
+    window.__T_COMMON = tCommon;
+  </script>
+
+  <script>
+    import { getSession, addVendorProduct } from '../../../lib/session';
+    import type { Product } from '../../../data/mock';
+
+    const locale = (window as any).__UPLOAD_LANG || 'lt';
+    const tVendor = (window as any).__T_UPLOAD || {};
+    const tCommon = (window as any).__T_COMMON || {};
+
+    const session = getSession();
+    if (!session.isLoggedIn || session.role !== 'vendor') {
+      window.location.replace(`/${locale}/login?role=vendor&error=vendor_only`);
+    } else {
+      const vendorDisplayName = session.businessName || session.name || 'Senamiesčio Kepyklėlė';
+      document.getElementById('upload-vendor-badge')!.textContent = `🏪 ${vendorDisplayName}`;
+      document.getElementById('prev-vendor-name')!.textContent = vendorDisplayName;
+      if (session.city) document.getElementById('prev-vendor-city')!.textContent = session.city;
+    }
+
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const inTwoHours = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+    const timeStr = `${inTwoHours.getHours().toString().padStart(2, '0')}:${inTwoHours.getMinutes().toString().padStart(2, '0')}`;
+
+    const expiryDateInput = document.getElementById('upload-expiry-date') as HTMLInputElement;
+    const expiryTimeInput = document.getElementById('upload-expiry-time') as HTMLInputElement;
+    expiryDateInput.value = todayStr;
+    expiryTimeInput.value = timeStr;
+
+    let selectedPhotoUrl = 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=80';
+    const titleInput = document.getElementById('upload-title') as HTMLInputElement;
+    const categorySelect = document.getElementById('upload-category') as HTMLSelectElement;
+    const descInput = document.getElementById('upload-description') as HTMLTextAreaElement;
+    const origPriceInput = document.getElementById('upload-original-price') as HTMLInputElement;
+    const discountSlider = document.getElementById('upload-discount-slider') as HTMLInputElement;
+    const qtyInput = document.getElementById('upload-quantity') as HTMLInputElement;
+    const pickupStartInput = document.getElementById('upload-pickup-start') as HTMLInputElement;
+    const pickupEndInput = document.getElementById('upload-pickup-end') as HTMLInputElement;
+
+    const categoryMap: Record<string, string> = locale === 'en'
+      ? { bakery: 'Bakeries', meals: 'Restaurants', grocery: 'Groceries', dairy: 'Dairy' }
+      : { bakery: 'Kepyklos', meals: 'Restoranai', grocery: 'Parduotuvės', dairy: 'Pieno produktai' };
+
+    function formatEur(val: number) {
+      return new Intl.NumberFormat('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' EUR';
+    }
+
+    function formatPortionsClient(n: number) {
+      if (locale === 'en') return n === 1 ? `${n} portion` : `${n} portions`;
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} porcija`;
+      if (mod10 >= 2 && mod10 <= 9 && (mod100 < 10 || mod100 >= 20)) return `${n} porcijos`;
+      return `${n} porcijų`;
+    }
+
+    function updatePreview() {
+      const title = titleInput.value.trim() || tVendor.titlePlaceholder;
+      const desc = descInput.value.trim() || tVendor.descPlaceholder;
+      const cat = categorySelect.value;
+      const origPrice = Math.max(0.5, parseFloat(origPriceInput.value) || 0);
+      const discount = parseInt(discountSlider.value, 10) || 0;
+      const finalPrice = origPrice * (1 - discount / 100);
+      const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+      const pStart = pickupStartInput.value || '18:00';
+      const pEnd = pickupEndInput.value || '20:00';
+      const expDate = expiryDateInput.value;
+      const expTime = expiryTimeInput.value || '20:00';
+
+      document.getElementById('calc-discounted-price')!.textContent = formatEur(finalPrice);
+      document.getElementById('calc-discount-badge')!.textContent = `-${discount}%`;
+      document.getElementById('slider-percent-label')!.textContent = `${discount}%`;
+
+      (document.getElementById('prev-image') as HTMLImageElement).src = selectedPhotoUrl;
+      document.getElementById('prev-discount-pill')!.textContent = `-${discount}%`;
+      document.getElementById('prev-qty-badge')!.textContent = formatPortionsClient(qty);
+      document.getElementById('prev-category-label')!.textContent = categoryMap[cat] || '';
+      document.getElementById('prev-title')!.textContent = title;
+      document.getElementById('prev-description')!.textContent = desc;
+      document.getElementById('prev-pickup-window')!.textContent = `${pStart} - ${pEnd}`;
+      document.getElementById('prev-final-price')!.textContent = formatEur(finalPrice);
+      document.getElementById('prev-original-price')!.textContent = formatEur(origPrice);
+
+      const dateLabel = expDate === todayStr ? tCommon.today : expDate;
+      document.getElementById('prev-expiry-label')!.textContent = `⏱️ ${dateLabel} ${expTime}`;
+
+      const checkedAllergens = Array.from(document.querySelectorAll<HTMLInputElement>('.allergen-checkbox:checked')).map((cb) => cb.value);
+      const allergensContainer = document.getElementById('prev-allergens');
+      if (allergensContainer) {
+        allergensContainer.innerHTML = checkedAllergens
+          .map((a) => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">${a}</span>`)
+          .join('');
+      }
+    }
+
+    [titleInput, categorySelect, descInput, origPriceInput, discountSlider, qtyInput, pickupStartInput, pickupEndInput, expiryDateInput, expiryTimeInput].forEach((el) => {
+      el?.addEventListener('input', updatePreview);
+      el?.addEventListener('change', updatePreview);
+    });
+    document.querySelectorAll('.allergen-checkbox').forEach((cb) => cb.addEventListener('change', updatePreview));
+
+    const dropzone = document.getElementById('photo-dropzone');
+    const fileInput = document.getElementById('photo-file-input') as HTMLInputElement;
+    const dropPlaceholder = document.getElementById('dropzone-placeholder');
+    const dropPreviewWrap = document.getElementById('dropzone-preview-wrapper');
+    const dropPreviewImg = document.getElementById('dropzone-preview-img') as HTMLImageElement;
+
+    function handleFile(file: File) {
+      if (!file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        if (result) {
+          selectedPhotoUrl = result;
+          dropPreviewImg.src = result;
+          dropPlaceholder?.classList.add('hidden');
+          dropPreviewWrap?.classList.remove('hidden');
+          updatePreview();
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    fileInput?.addEventListener('change', (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) handleFile(file);
+    });
+    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); });
+    dropzone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    document.querySelectorAll('.sample-photo-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const url = (e.currentTarget as HTMLElement).getAttribute('data-url');
+        if (url) {
+          selectedPhotoUrl = url;
+          dropPreviewImg.src = url;
+          dropPlaceholder?.classList.add('hidden');
+          dropPreviewWrap?.classList.remove('hidden');
+          updatePreview();
+        }
+      });
+    });
+
+    document.getElementById('suggest-discount-btn')?.addEventListener('click', () => {
+      const targetDate = new Date(`${expiryDateInput.value}T${expiryTimeInput.value}`);
+      const diffHours = (targetDate.getTime() - Date.now()) / (1000 * 60 * 60);
+      let suggested = 50;
+      if (diffHours <= 1) suggested = 75;
+      else if (diffHours <= 2.5) suggested = 65;
+      else if (diffHours <= 5) suggested = 50;
+      else suggested = 35;
+
+      discountSlider.value = suggested.toString();
+      updatePreview();
+
+      const hintBox = document.getElementById('discount-suggestion-hint');
+      const hintText = document.getElementById('discount-suggestion-text');
+      const reason = locale === 'en'
+        ? `Based on expiry window, ${suggested}% discount is recommended.`
+        : `Pagal galiojimo laiką rekomenduojame ${suggested}% nuolaidą.`;
+      if (hintBox && hintText) {
+        hintText.textContent = reason;
+        hintBox.classList.remove('hidden');
+      }
+      window.zaibasToast({ title: `-${suggested}% ✨`, message: reason, type: 'info' });
+    });
+
+    document.getElementById('vendor-upload-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('err-title')?.classList.add('hidden');
+      document.getElementById('err-description')?.classList.add('hidden');
+      document.getElementById('err-price')?.classList.add('hidden');
+      document.getElementById('err-time')?.classList.add('hidden');
+
+      const title = titleInput.value.trim();
+      const desc = descInput.value.trim();
+      const origPrice = parseFloat(origPriceInput.value);
+      const discount = parseInt(discountSlider.value, 10);
+      const qty = parseInt(qtyInput.value, 10);
+      const pStart = pickupStartInput.value;
+      const pEnd = pickupEndInput.value;
+      const expDate = expiryDateInput.value;
+      const expTime = expiryTimeInput.value;
+
+      let hasError = false;
+      if (title.length < 3) {
+        const el = document.getElementById('err-title')!;
+        el.textContent = tVendor.errTitleMin;
+        el.classList.remove('hidden');
+        hasError = true;
+      }
+      if (desc.length < 10) {
+        const el = document.getElementById('err-description')!;
+        el.textContent = tVendor.errDescMin;
+        el.classList.remove('hidden');
+        hasError = true;
+      }
+      if (isNaN(origPrice) || origPrice < 1) {
+        const el = document.getElementById('err-price')!;
+        el.textContent = tVendor.errPriceMin;
+        el.classList.remove('hidden');
+        hasError = true;
+      }
+      if (!pStart || !pEnd || pStart >= pEnd) {
+        const el = document.getElementById('err-time')!;
+        el.textContent = tVendor.errPickupOrder;
+        el.classList.remove('hidden');
+        hasError = true;
+      }
+
+      if (hasError) {
+        window.zaibasToast({ title: tVendor.errCheckForm, message: tVendor.errCheckFormMsg, type: 'error' });
+        return;
+      }
+
+      const targetMs = new Date(`${expDate}T${expTime}`).getTime();
+      const expiryMinutes = Math.max(15, Math.round((targetMs - Date.now()) / 60000));
+      const discountedPrice = Number((origPrice * (1 - discount / 100)).toFixed(2));
+      const allergens = Array.from(document.querySelectorAll<HTMLInputElement>('.allergen-checkbox:checked')).map((cb) => cb.value);
+
+      const newProduct: Product = {
+        id: 'p-custom-' + Date.now(),
+        vendorId: session.vendorId || 'v-01',
+        vendorName: session.businessName || session.name || 'Senamiesčio Kepyklėlė',
+        vendorCity: session.city || 'Vilnius',
+        vendorAddress: 'Pilies g. 14, Senamiestis',
+        title,
+        description: desc,
+        category: categorySelect.value as Product['category'],
+        categoryLabel: categoryMap[categorySelect.value] || 'Kepyklos',
+        photoUrl: selectedPhotoUrl,
+        originalPrice: origPrice,
+        discountedPrice,
+        discountPercent: discount,
+        quantityLeft: qty,
+        pickupWindow: `${pStart} - ${pEnd}`,
+        expiryTime: `${expDate === todayStr ? tCommon.today : expDate} ${expTime}`,
+        expiryMinutes,
+        distanceKm: 0.5,
+        pickupToday: expDate === todayStr,
+        isUrgent: discount >= 65,
+        tags: [`-${discount}%`],
+        allergens,
+      };
+
+      addVendorProduct(newProduct);
+
+      window.zaibasToast({
+        title: tVendor.publishSuccessTitle,
+        message: `"${title}" ${tVendor.publishSuccessMsg}`,
+        type: 'success',
+        duration: 4000,
+      });
+
+      setTimeout(() => {
+        window.location.href = `/${locale}/vendor/dashboard`;
+      }, 800);
+    });
+
+    updatePreview();
+  </script>
+</VendorLayout>
